@@ -1,0 +1,224 @@
+import io
+import json
+import sys
+
+from pypdf import PdfReader, PdfWriter
+from reportlab.lib.colors import HexColor, black, white
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.pdfgen import canvas
+from reportlab.platypus import Paragraph
+
+template = sys.argv[1]
+output = sys.argv[2]
+payload = json.load(open(sys.argv[3], encoding="utf-8"))
+reader = PdfReader(template)
+writer = PdfWriter(clone_from=template)
+page_width = float(reader.pages[0].mediabox.width)
+page_height = float(reader.pages[0].mediabox.height)
+
+navy = HexColor("#173044")
+teal = HexColor("#2D9C95")
+muted = HexColor("#4F5D63")
+styles = getSampleStyleSheet()
+body_style = ParagraphStyle(
+    "body",
+    parent=styles["Normal"],
+    fontName="Helvetica",
+    fontSize=8.5,
+    leading=10.5,
+    textColor=navy,
+    alignment=TA_LEFT,
+)
+small_style = ParagraphStyle(
+    "small",
+    parent=body_style,
+    fontSize=7.5,
+    leading=9,
+)
+
+
+def escaped(value, fallback="Not specified"):
+    text = str(value or "").strip()
+    return (text or fallback).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
+
+
+def paragraph(c, x, y_top, width, height, value, style=body_style):
+    p = Paragraph(escaped(value), style)
+    p.wrapOn(c, width, height)
+    p.drawOn(c, x, y_top - p.height)
+
+
+def text(c, x, y, value, size=8, bold=False, color=navy):
+    c.setFillColor(color)
+    c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+    c.drawString(x, y, str(value or ""))
+
+
+def checkbox(c, x, y, checked=False):
+    c.setStrokeColor(muted)
+    c.setFillColor(white)
+    c.rect(x, y, 9, 9, fill=1, stroke=1)
+    if checked:
+        c.setStrokeColor(teal)
+        c.setLineWidth(1.2)
+        c.line(x + 2, y + 4, x + 4, y + 1.5)
+        c.line(x + 4, y + 1.5, x + 8, y + 7.5)
+        c.setLineWidth(1)
+
+
+def overlay_page(index, draw):
+    buffer = io.BytesIO()
+    c = canvas.Canvas(buffer, pagesize=(page_width, page_height))
+    draw(c)
+    c.save()
+    buffer.seek(0)
+    writer.pages[index].merge_page(PdfReader(buffer).pages[0])
+
+
+resident = payload.get("resident", "Not specified")
+resident_number = payload.get("residentNumber", "")
+birthdate = payload.get("birthdate", "")
+staff = payload.get("staff", "Not specified")
+category = str(payload.get("category", "other")).replace("_", " ").title()
+date = payload.get("date", "Not specified")
+time_value = str(payload.get("time", "Not specified"))
+time = time_value.split(" at ")[-1]
+location = payload.get("location", "")
+description = payload.get("description", "")
+actions = payload.get("actions", "")
+follow_up = payload.get("followUp", "")
+people_notified = payload.get("peopleNotified", "")
+outcome = payload.get("outcome", "")
+recommendations = payload.get("recommendations", "")
+policy_recommendations = payload.get("policyRecommendations", "")
+selected_incident_types = {str(value).lower() for value in payload.get("incidentTypes", [])}
+other_incident_type = payload.get("otherIncidentType", "")
+selected_contacted_parties = {str(value).lower() for value in payload.get("contactedParties", [])}
+worker_name = payload.get("workerName") or staff
+worker_signature = payload.get("workerSignature", "")
+worker_signature_date = payload.get("workerSignatureDate", "") or date
+supervisor_name = payload.get("supervisorName", "")
+supervisor_signature = payload.get("supervisorSignature", "")
+supervisor_signature_date = payload.get("supervisorSignatureDate", "")
+
+
+def draw_first_page(c):
+    c.setFillColor(white)
+    c.rect(0, 0, page_width, page_height, fill=1, stroke=0)
+    c.setStrokeColor(black)
+    c.setLineWidth(1)
+    text(c, 42, 950, "Attention:", 10, True)
+    text(c, 220, 950, "LIV Oasis Incident Report", 16, True)
+    text(c, 445, 950, f"File # {payload.get('incidentReference', '')}", 7, True)
+    c.line(42, 940, 570, 940)
+    c.rect(42, 690, 528, 220, fill=0, stroke=1)
+    for y in [860, 810, 760, 720]:
+        c.line(42, y, 570, y)
+    c.line(390, 860, 390, 910)
+    c.line(390, 810, 390, 860)
+    c.line(390, 760, 390, 810)
+    c.line(240, 720, 240, 760)
+    c.line(380, 720, 380, 760)
+    c.line(42, 660, 570, 660)
+    c.rect(42, 450, 528, 210, fill=0, stroke=1)
+    c.rect(42, 95, 528, 355, fill=0, stroke=1)
+
+    text(c, 58, 885, "Resident name", 7, True, muted)
+    text(c, 58, 868, resident, 9)
+    text(c, 405, 885, "Resident ID", 7, True, muted)
+    text(c, 405, 868, resident_number, 8)
+    text(c, 58, 842, "Agency / Program", 7, True, muted)
+    text(c, 58, 818, "LIV Oasis", 8)
+    text(c, 405, 842, "Birthdate", 7, True, muted)
+    text(c, 405, 818, birthdate, 8)
+    text(c, 58, 797, "Staff completing report", 7, True, muted)
+    text(c, 58, 768, staff, 8)
+    text(c, 405, 797, "Position / title", 7, True, muted)
+    text(c, 430, 768, "Staff", 8)
+    text(c, 58, 750, "Date of incident", 7, True, muted)
+    text(c, 58, 728, date, 7.5)
+    text(c, 255, 750, "Time of incident", 7, True, muted)
+    text(c, 265, 728, time, 8)
+    text(c, 390, 750, "Location", 7, True, muted)
+    text(c, 420, 728, location, 7.5)
+    text(c, 58, 710, "Witnesses / people involved", 7, True, muted)
+    text(c, 58, 696, staff, 8)
+
+    text(c, 215, 635, "Type of Incident (check off as many as apply)", 9, True)
+    columns = [
+        [("threat_self_harm", "Threat of self harm"), ("serious_health_change", "Serious change in health"), ("injury", "Injury"), ("charges_offences", "Charges / offences"), ("fire", "Fire"), ("abuse_neglect", "Abuse / neglect"), ("isolation", "Isolation"), ("other", "Other")],
+        [("suicide_attempt", "Suicide attempt"), ("severe_acting_out", "Severe acting out"), ("confinement", "Confinement"), ("accident", "Accident"), ("infectious_disease", "Infectious disease"), ("medication_error", "Medication error"), ("medication_refusal", "Refusal of medication")],
+        [("physical_restraint", "Physical restraint"), ("violence", "Violence"), ("destruction", "Destruction"), ("drug_alcohol_abuse", "Drug / alcohol abuse"), ("unplanned_discharge", "Unplanned discharge"), ("adverse_medication_reaction", "Adverse reaction"), ("absent_from_care", "Absent from care"), ("death", "Death")],
+    ]
+    selected = selected_incident_types or {category.lower()}
+    selected_aliases = {"fall": "accident", "aggressive behaviour": "severe_acting_out", "medical emergency": "serious_health_change", "safeguarding concern": "abuse_neglect"}
+    selected = {selected_aliases.get(value, value) for value in selected}
+    row_y = [605, 583, 561, 539, 517, 495, 473, 455]
+    for col, labels in enumerate(columns):
+        x = 55 + col * 180
+        for y, (value, label) in zip(row_y, labels):
+            checkbox(c, x, y, value in selected or (value == "other" and "other" in selected))
+            display_label = f"Other: {other_incident_type}" if value == "other" and other_incident_type else label
+            text(c, x + 15, y + 1, display_label, 6.2)
+    text(c, 55, 425, "Description of incident and action taken:", 9, True)
+    paragraph(c, 55, 410, 500, 120, description, body_style)
+    text(c, 55, 270, "Immediate actions:", 8, True)
+    paragraph(c, 55, 258, 500, 48, actions, small_style)
+    text(c, 55, 205, "Follow-up actions:", 8, True)
+    paragraph(c, 55, 193, 500, 38, follow_up, small_style)
+    text(c, 55, 145, "Outcome:", 8, True)
+    paragraph(c, 55, 133, 500, 26, outcome, small_style)
+    text(c, 55, 98, "Recommendations for further action:", 8, True)
+    paragraph(c, 55, 86, 500, 20, recommendations, small_style)
+    text(c, 55, 58, "Recommendations for policy / procedures:", 8, True)
+    paragraph(c, 55, 46, 500, 18, policy_recommendations, small_style)
+
+
+def draw_second_page(c):
+    c.setFillColor(white)
+    c.rect(0, 0, page_width, page_height, fill=1, stroke=0)
+    c.setStrokeColor(black)
+    c.rect(42, 700, 528, 210, fill=0, stroke=1)
+    c.line(42, 855, 570, 855)
+    text(c, 220, 880, "People Contacted", 12, True)
+    text(c, 58, 835, "People notified:", 8, True)
+    paragraph(c, 145, 845, 390, 50, people_notified, small_style)
+    columns = [
+        [("agency_director", "Agency Director"), ("client_family", "Client's Family"), ("licensing_officer", "Licensing Officer"), ("legal_guardian", "Client's Legal Guardian")],
+        [("police", "Police"), ("crisis_unit", "Crisis Unit"), ("caseworker", "Caseworker")],
+        [("therapist", "Therapist"), ("probation", "Probation"), ("intervention_services", "Intervention Services / Supervisor")],
+    ]
+    for col, labels in enumerate(columns):
+        x = 55 + col * 180
+        for index, (value, label) in enumerate(labels):
+            y = 790 - index * 24
+            checkbox(c, x, y, value in selected_contacted_parties)
+            text(c, x + 15, y + 1, label, 6.8)
+    checkbox(c, 55, 706, "other" in selected_contacted_parties)
+    text(c, 70, 707, "Other", 7)
+    paragraph(c, 110, 719, 420, 22, people_notified, small_style)
+    c.rect(42, 500, 528, 150, fill=0, stroke=1)
+    text(c, 250, 625, "Signatures", 12, True)
+    text(c, 58, 575, f"{worker_name}", 8)
+    text(c, 400, 575, worker_signature_date, 7.5)
+    c.line(55, 560, 300, 560)
+    c.line(330, 560, 555, 560)
+    text(c, 335, 575, worker_signature, 8)
+    text(c, 58, 548, "Name of Child Care Worker / Foster Parent (please PRINT)", 6.5, color=muted)
+    text(c, 335, 548, "Signature of Child Care Worker / Foster Parent", 6.5, color=muted)
+    text(c, 500, 548, "Date", 6.5, color=muted)
+    text(c, 58, 525, supervisor_name or "Supervisor / Director", 8)
+    text(c, 335, 525, supervisor_signature, 8)
+    text(c, 400, 525, supervisor_signature_date, 7.5)
+    c.line(55, 510, 300, 510)
+    c.line(330, 510, 555, 510)
+    text(c, 58, 498, "Name of Program Supervisor / Director (please PRINT)", 6.5, color=muted)
+    text(c, 335, 498, "Signature of Program Supervisor / Director", 6.5, color=muted)
+    text(c, 500, 498, "Date", 6.5, color=muted)
+
+
+overlay_page(0, draw_first_page)
+overlay_page(1, draw_second_page)
+with open(output, "wb") as stream:
+    writer.write(stream)
