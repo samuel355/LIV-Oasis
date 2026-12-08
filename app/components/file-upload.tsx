@@ -1,17 +1,35 @@
 "use client";
 
-import { ChangeEvent, useState } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
+import { attachmentAccept, isAllowedAttachment } from "@/lib/file-types";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
+type DocumentRecord = { id: string; file_name: string; mime_type: string; size_bytes: number; uploaded_at: string };
 
 export default function FileUpload({ entityType, entityId }: { entityType: string; entityId: string }) {
   const [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+
+  async function loadDocuments() {
+    const response = await fetch(`/api/files?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`);
+    if (!response.ok) return;
+    setDocuments(((await response.json()) as { documents: DocumentRecord[] }).documents);
+  }
+
+  useEffect(() => {
+    void loadDocuments();
+  }, [entityType, entityId]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (!isAllowedAttachment(file.name, file.type)) {
+      setMessage("Only images, PDF files, and Word documents are supported.");
+      event.target.value = "";
+      return;
+    }
     if (file.size > MAX_FILE_SIZE) {
       setMessage("Files must be 250 MB or smaller.");
       return;
@@ -41,6 +59,7 @@ export default function FileUpload({ entityType, entityId }: { entityType: strin
       await fetch(`/api/files/${result.documentId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "uploaded" }) });
       setProgress(100);
       setMessage(`${file.name} uploaded successfully.`);
+      await loadDocuments();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Upload failed");
     } finally {
@@ -49,5 +68,5 @@ export default function FileUpload({ entityType, entityId }: { entityType: strin
     }
   }
 
-  return <div className="file-upload"><label className="file-drop"><span className="file-icon">↥</span><span><strong>{uploading ? `Uploading securely · ${progress}%` : "Attach a document or photo"}</strong><small>PDF, image, or office file · maximum 250 MB</small></span><input type="file" onChange={upload} disabled={uploading} /></label>{uploading && <div className="upload-progress"><span style={{ width: `${progress}%` }} /></div>}{message && <span className="file-message">{message}</span>}</div>;
+  return <div className="file-upload"><label className="file-drop"><span className="file-icon">↥</span><span><strong>{uploading ? `Uploading securely · ${progress}%` : "Attach an image, PDF, or Word document"}</strong><small>Images, PDF, DOC, or DOCX · maximum 250 MB</small></span><input type="file" accept={attachmentAccept} onChange={upload} disabled={uploading} /></label>{uploading && <div className="upload-progress"><span style={{ width: `${progress}%` }} /></div>}{message && <span className="file-message">{message}</span>}{documents.length > 0 && <div className="document-list"><strong>Attached documents</strong>{documents.map((document) => <a className="document-row" href={`/api/files/${document.id}`} key={document.id}><span>{document.file_name}</span><small>{Math.ceil(document.size_bytes / 1024)} KB · Download</small></a>)}</div>}</div>;
 }

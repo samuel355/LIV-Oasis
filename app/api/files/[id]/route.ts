@@ -1,6 +1,48 @@
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { getAuthorizedResidentIds } from "@/lib/access";
+import { getStorageConfig } from "@/lib/storage";
+
+export async function GET(request: Request, context: { params: { id: string } }) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const result = await getPool().query<{ entity_type: string; entity_id: string; bucket_name: string; object_key: string; file_name: string }>(
+    `SELECT entity_type, entity_id, bucket_name, object_key, file_name
+     FROM documents
+     WHERE id = $1 AND status = 'uploaded'`,
+    [context.params.id]
+  );
+  const document = result.rows[0];
+  if (!document) return NextResponse.json({ error: "Document not found" }, { status: 404 });
+
+  if (document.entity_type === "resident") {
+    const authorizedIds = await getAuthorizedResidentIds(session.id, session.role);
+    if (authorizedIds && !authorizedIds.includes(document.entity_id)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
+
+  try {
+    const storage = getStorageConfig();
+    const downloadUrl = await getSignedUrl(
+      storage.client,
+      new GetObjectCommand({
+        Bucket: document.bucket_name,
+        Key: document.object_key,
+        ResponseContentDisposition: `attachment; filename="${document.file_name.replace(/["\r\n]/g, "_")}"`
+      }),
+      { expiresIn: 900 }
+    );
+    return NextResponse.redirect(downloadUrl);
+  } catch (error) {
+    console.error("File download link failed", error);
+    return NextResponse.json({ error: "File storage is not configured or available" }, { status: 503 });
+  }
+}
 
 export async function PATCH(request: Request, context: { params: { id: string } }) {
   const session = await getSession();

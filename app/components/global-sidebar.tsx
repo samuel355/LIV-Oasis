@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import LivLogo from "./liv-logo";
 
@@ -76,9 +77,9 @@ export default function GlobalSidebar() {
       <div className="brand"><LivLogo /></div>
       <nav className="nav-list">
         {links.map(([label, href, icon]) => (
-          <a className={`nav-item ${pathname === href ? "active" : ""}`} href={href} key={`${label}-${href}`} onClick={() => setOpen(false)}>
+          <Link className={`nav-item ${pathname === href ? "active" : ""}`} href={href} key={`${label}-${href}`} onClick={() => setOpen(false)}>
             <span className="nav-label"><NavigationIcon name={icon} />{label}</span>
-          </a>
+          </Link>
         ))}
       </nav>
       <div className="global-sidebar-footer">

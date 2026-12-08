@@ -91,7 +91,8 @@ with tempfile.TemporaryDirectory(prefix="liv-note-") as work:
     staff = payload.get("staff", "Not specified")
     date_label = payload.get("date", "Not specified")
     shift = payload.get("shift", "Not specified")
-    initials = "".join(part[0] for part in staff.split() if part)[:3].upper()
+    initials_source = payload.get("loggedInUser") or staff
+    initials = "".join(part[0] for part in initials_source.split() if part)[:3].upper()
 
     set_field(paragraphs, "BEAVER-DYSON", resident)
     set_field(paragraphs, "232348-109378", resident_number)
@@ -103,6 +104,12 @@ with tempfile.TemporaryDirectory(prefix="liv-note-") as work:
     for paragraph in paragraphs:
         if paragraph_text(paragraph).strip().startswith("Initials:"):
             set_paragraph_text(paragraph, f"Initials: {initials}")
+            break
+    for paragraph in paragraphs:
+        if paragraph_text(paragraph).strip() == "Signature:":
+            next_paragraph = paragraph.getnext()
+            if next_paragraph is not None and next_paragraph.tag == f"{W}p":
+                set_paragraph_text(next_paragraph, "")
             break
 
     paragraphs = root.xpath(".//w:p", namespaces=NS)

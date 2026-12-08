@@ -16,7 +16,7 @@ export default function ResidentDashboardSearch({ residents }: { residents: Resi
   return <div className="dashboard-resident-search">
     <label className="top-search"><span>⌕</span><input aria-label="Search residents" placeholder="Search residents" value={query} onFocus={() => setFocused(true)} onChange={(event) => { setQuery(event.target.value); setFocused(true); }} /></label>
     {focused && <div className="dashboard-resident-results" onMouseDown={(event) => event.preventDefault()}>
-      {matches.length ? matches.map((resident) => <a href={`/residents#${resident.id}`} key={resident.id} onClick={() => setFocused(false)}><strong>{resident.full_name}</strong><small>{resident.resident_number}</small></a>) : <span>No residents found</span>}
+      {matches.length ? matches.map((resident) => <a href={`/residents?residentId=${encodeURIComponent(resident.id)}`} key={resident.id} onClick={() => setFocused(false)}><strong>{resident.full_name}</strong><small>{resident.resident_number}</small></a>) : <span>No residents found</span>}
     </div>}
   </div>;
 }

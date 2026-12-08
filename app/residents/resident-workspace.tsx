@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
 import FileUpload from "@/app/components/file-upload";
+import RichTextEditor from "@/app/components/rich-text-editor";
 import SearchableSelect from "@/app/components/searchable-select";
 
 type Resident = {
@@ -32,12 +33,14 @@ export default function ResidentWorkspace({
   initialResidents,
   staff,
   canManage,
-  canAssign
+  canAssign,
+  initialSelectedResidentId = ""
 }: {
   initialResidents: Resident[];
   staff: StaffMember[];
   canManage: boolean;
   canAssign: boolean;
+  initialSelectedResidentId?: string;
 }) {
   const router = useRouter();
   const [residents, setResidents] = useState(initialResidents);
@@ -45,13 +48,33 @@ export default function ResidentWorkspace({
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [documentResidentId, setDocumentResidentId] = useState("");
   const [selectedResidentId, setSelectedResidentId] = useState("");
-  const [residentTab, setResidentTab] = useState<"overview" | "notes">("overview");
+  const [residentTab, setResidentTab] = useState<"overview" | "notes" | "documents">("overview");
   const [printingNotes, setPrintingNotes] = useState(false);
   const [assignResidentId, setAssignResidentId] = useState("");
+  const [noteResidentId, setNoteResidentId] = useState("");
   const [openActionsId, setOpenActionsId] = useState("");
   const actionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function closeActions(event: MouseEvent) {
+      if (actionsRef.current && !actionsRef.current.contains(event.target as Node)) setOpenActionsId("");
+    }
+    document.addEventListener("mousedown", closeActions);
+    return () => document.removeEventListener("mousedown", closeActions);
+  }, []);
+
+  useEffect(() => {
+    function openResidentFromHash() {
+      const residentId = new URLSearchParams(window.location.search).get("residentId") || window.location.hash.slice(1) || initialSelectedResidentId;
+      if (!residentId || !residents.some((resident) => resident.id === residentId)) return;
+      setResidentTab("overview");
+      setSelectedResidentId(residentId);
+    }
+    openResidentFromHash();
+    window.addEventListener("hashchange", openResidentFromHash);
+    return () => window.removeEventListener("hashchange", openResidentFromHash);
+  }, [initialSelectedResidentId, residents]);
 
   const filteredResidents = useMemo(
     () => residents.filter((resident) => `${resident.full_name} ${resident.resident_number}`.toLowerCase().includes(search.toLowerCase())),
@@ -113,6 +136,26 @@ export default function ResidentWorkspace({
     setSaving(false);
   }
 
+  async function createResidentNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSaving(true);
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const response = await fetch("/api/care-logs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(values)
+    });
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      setError(result.error ?? "Unable to save resident note");
+    } else {
+      setNoteResidentId("");
+      router.refresh();
+    }
+    setSaving(false);
+  }
+
   return (
     <main className="app-shell">
       <aside className="sidebar">
@@ -121,11 +164,11 @@ export default function ResidentWorkspace({
           <a className="nav-item" href="/">Overview <span>⌂</span></a>
           <a className="nav-item active" href="/residents">Residents <span>◉</span></a>
           <a className="nav-item" href="/resident-notes">Resident notes <span>✦</span></a>
-          <a className="nav-item" href="/#medication">Medication <span>✚</span></a>
-          <a className="nav-item" href="/#incidents">Incidents <span>!</span></a>
-          <a className="nav-item" href="/#staff">Staff & shifts <span>♙</span></a>
-          <a className="nav-item" href="/#operations">House operations <span>⌂</span></a>
-          <a className="nav-item" href="/#reports">Reports <span>▤</span></a>
+          <a className="nav-item" href="/medications">Medication <span>✚</span></a>
+          <a className="nav-item" href="/incidents">Incidents <span>!</span></a>
+          <a className="nav-item" href="/staff-shifts">Staff & shifts <span>♙</span></a>
+          <a className="nav-item" href="/operations">House operations <span>⌂</span></a>
+          <a className="nav-item" href="/reports">Reports <span>▤</span></a>
         </nav>
       </aside>
       <section className="content">
@@ -133,7 +176,6 @@ export default function ResidentWorkspace({
         <div className="page-body">
           <div className="heading-row"><div><span className="eyebrow">Care records</span><h2>Resident directory</h2></div>{canManage && <button className="primary-button" onClick={() => setShowForm(true)}>+ Add resident</button>}</div>
           <div className="toolbar"><label className="search-field">⌕<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or resident number" /></label><span className="record-count">{filteredResidents.length} active records</span></div>
-          <section className="panel document-panel"><div><span className="eyebrow">Resident documents</span><h3>Secure file storage</h3><p>Attach photos, care documents, and supporting records to a resident profile.</p></div><SearchableSelect value={documentResidentId} onChange={setDocumentResidentId} placeholder="Search residents" options={residents.map((resident) => ({ value: resident.id, label: `${resident.full_name} · ${resident.resident_number}` }))} />{documentResidentId && <FileUpload entityType="resident" entityId={documentResidentId} />}</section>
           {showForm && <div className="resident-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}>
             <section className="resident-assignment-modal add-resident-modal" role="dialog" aria-modal="true" aria-labelledby="add-resident-title">
               <div className="resident-modal-head"><div><span className="eyebrow">New record</span><h3 id="add-resident-title">Add resident</h3></div><button type="button" className="icon-close" aria-label="Close add resident dialog" onClick={() => setShowForm(false)}>×</button></div>
@@ -163,11 +205,37 @@ export default function ResidentWorkspace({
               <form className="resident-form" onSubmit={assignStaff}><label>Staff member<SearchableSelect name="staffUserId" required placeholder="Search staff" options={staff.map((member) => ({ value: member.id, label: member.full_name }))} /></label>{error && <div className="form-error">{error}</div>}<div className="form-actions"><button type="button" className="subtle-button" onClick={() => setAssignResidentId("")}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Assigning..." : "Assign Staff"}</button></div></form>
             </section>
           </div>}
+          {noteResidentId && <div className="resident-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setNoteResidentId(""); }}>
+            <section className="resident-assignment-modal add-resident-modal resident-note-modal" role="dialog" aria-modal="true" aria-labelledby="add-resident-note-title">
+              <div className="resident-modal-head"><div><span className="eyebrow">Resident care</span><h3 id="add-resident-note-title">Add resident note</h3><span className="resident-modal-number">{residents.find((resident) => resident.id === noteResidentId)?.full_name}</span></div><button type="button" className="icon-close" aria-label="Close add resident note dialog" onClick={() => setNoteResidentId("")}>×</button></div>
+              <form className="resident-form" onSubmit={createResidentNote}>
+                <input type="hidden" name="residentId" value={noteResidentId} />
+                <div className="form-grid">
+                  <label>Shift<select name="shift" defaultValue="morning"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="night">Night</option><option value="custom">Custom</option></select></label>
+                  <label>Status<select name="status" defaultValue="submitted"><option value="submitted">Submitted</option><option value="draft">Draft</option></select></label>
+                  <label>Date<input name="entryDate" type="date" required /></label>
+                  <label>Time<input name="entryTime" type="time" required /></label>
+                  <RichTextEditor name="additionalNotes" label="Observations" />
+                  <label>General presentation<textarea name="generalPresentation" rows={2} placeholder="Objective presentation..." /></label>
+                  <label>Mood and emotional well-being<textarea name="mood" rows={2} placeholder="Mood and engagement..." /></label>
+                  <label>Physical well-being<textarea name="physicalWellbeing" rows={2} /></label>
+                  <label>Personal hygiene<textarea name="personalHygiene" rows={2} /></label>
+                  <label>Meals and nutrition<textarea name="mealsNutrition" rows={2} /></label>
+                  <label>Fluid intake<textarea name="fluidIntake" rows={2} /></label>
+                  <label>Activities<textarea name="activities" rows={2} /></label>
+                  <label>Support provided<textarea name="supportProvided" rows={2} /></label>
+                  <label className="full-span">Outcome of support<textarea name="supportOutcome" rows={2} /></label>
+                </div>
+                {error && <div className="form-error">{error}</div>}
+                <div className="form-actions"><button type="button" className="subtle-button" onClick={() => setNoteResidentId("")}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving..." : "Save resident note"}</button></div>
+              </form>
+            </section>
+          </div>}
           {selectedResident && <div className={`resident-modal-overlay ${printingNotes ? "resident-notes-print-mode" : ""}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedResidentId(""); }}>
             <section className="resident-modal" role="dialog" aria-modal="true" aria-labelledby="resident-modal-title">
               <div className="resident-modal-head"><div><span className="eyebrow">Resident profile</span><h3 id="resident-modal-title">{selectedResident.full_name}</h3><span className="resident-modal-number">{selectedResident.resident_number}</span></div><button className="icon-close no-print" aria-label="Close resident profile" onClick={() => setSelectedResidentId("")}>×</button></div>
-              <div className="resident-tabs no-print" role="tablist"><button className={residentTab === "overview" ? "selected" : ""} onClick={() => setResidentTab("overview")}>Profile</button><button className={residentTab === "notes" ? "selected" : ""} onClick={() => setResidentTab("notes")}>Resident notes <span>{selectedResident.notes_entries.length}</span></button></div>
-              {residentTab === "notes" ? <div className="resident-notes-panel"><div className="resident-notes-toolbar no-print"><div><span className="eyebrow">Resident journal</span><h4>{selectedResident.full_name}'s notes</h4></div><button className="primary-button" onClick={() => { setPrintingNotes(true); window.setTimeout(() => { window.print(); setPrintingNotes(false); }, 80); }}>Print notes</button></div><NotesTimeline entries={selectedResident.notes_entries} /></div> : <div className="resident-modal-body">
+              <div className="resident-tabs no-print" role="tablist"><button className={residentTab === "overview" ? "selected" : ""} onClick={() => setResidentTab("overview")}>Profile</button><button className={residentTab === "notes" ? "selected" : ""} onClick={() => setResidentTab("notes")}>Resident notes <span>{selectedResident.notes_entries.length}</span></button><button className={residentTab === "documents" ? "selected" : ""} onClick={() => setResidentTab("documents")}>Documents</button></div>
+              {residentTab === "notes" ? <div className="resident-notes-panel"><div className="resident-notes-toolbar no-print"><div><span className="eyebrow">Resident journal</span><h4>{selectedResident.full_name}'s notes</h4></div><button className="primary-button" onClick={() => { setPrintingNotes(true); window.setTimeout(() => { window.print(); setPrintingNotes(false); }, 80); }}>Print notes</button></div><NotesTimeline entries={selectedResident.notes_entries} /></div> : residentTab === "documents" ? <div className="resident-modal-body"><div className="resident-notes-toolbar"><div><span className="eyebrow">Secure file storage</span><h4>{selectedResident.full_name}'s documents</h4><p className="page-intro">Attach photos, care documents, and supporting records to this resident profile.</p></div></div><FileUpload entityType="resident" entityId={selectedResident.id} /></div> : <div className="resident-modal-body">
                 <div className="resident-detail-grid"><div><b>Assigned staff</b><span>{selectedResident.assigned_staff.length ? selectedResident.assigned_staff.map((staff) => staff.name).join(", ") : "No staff assigned"}</span></div><div><b>Audit trail</b><span>{selectedResident.audit_entries.length} recorded actions</span></div></div>
                 <form className="resident-form" onSubmit={updateResident}><div className="form-grid">
                   <label>Resident number<input name="residentNumber" defaultValue={selectedResident.resident_number} required /></label><label>Full name<input name="fullName" defaultValue={selectedResident.full_name} required /></label><label>Date of birth<input name="dateOfBirth" type="date" defaultValue={selectedResident.date_of_birth?.slice(0, 10) ?? ""} /></label><label>Gender<input name="gender" defaultValue={selectedResident.gender ?? ""} /></label><label>Admission date<input name="admissionDate" type="date" defaultValue={selectedResident.admission_date?.slice(0, 10) ?? ""} /></label><label>Phone number<input name="phone" type="tel" defaultValue={selectedResident.phone ?? ""} /></label><label>Emergency contact<input name="emergencyContact" defaultValue={selectedResident.emergency_contact ?? ""} /></label><label className="full-span">Address<textarea name="address" rows={2} defaultValue={selectedResident.address ?? ""} /></label><label>Allergies<input name="allergies" defaultValue={selectedResident.allergies ?? ""} /></label><label>Dietary requirements<input name="dietaryRequirements" defaultValue={selectedResident.dietary_requirements ?? ""} /></label><label>Mobility requirements<input name="mobilityRequirements" defaultValue={selectedResident.mobility_requirements ?? ""} /></label><label className="full-span">Individual support needs<textarea name="supportNeeds" rows={2} defaultValue={selectedResident.support_needs ?? ""} /></label><label className="full-span">Additional notes<textarea name="additionalNotes" rows={3} defaultValue={selectedResident.additional_notes ?? ""} /></label>
@@ -179,7 +247,7 @@ export default function ResidentWorkspace({
           <section className="panel table-panel">
             <div className="panel-heading"><div><span className="eyebrow">Current residents</span><h3>Residents</h3></div><span className="status-pill ok">Live records</span></div>
             {filteredResidents.length === 0 ? <div className="empty-state compact"><div className="empty-icon">◉</div><strong>No residents found</strong><span>{search ? "Try a different search." : "Add the first resident to begin care documentation."}</span></div> : (
-              <div className="table-wrap"><table><thead><tr><th>Resident</th><th>Resident number</th><th>Assigned staff</th><th>Admission</th><th>Status</th><th /></tr></thead><tbody>{filteredResidents.map((resident) => <tr key={resident.id}><td><button className="table-link" onClick={() => { setResidentTab("overview"); setSelectedResidentId(resident.id); }}><strong>{resident.full_name}</strong><span className="table-sub">{resident.gender || "Personal profile"}</span></button></td><td>{resident.resident_number}</td><td>{resident.assigned_staff.length ? resident.assigned_staff.map((staff) => staff.name).join(", ") : "Unassigned"}</td><td><ClientDate value={resident.admission_date} mode="date" /></td><td><span className="status-pill ok">{resident.status}</span></td><td><div className="action-menu" ref={openActionsId === resident.id ? actionsRef : undefined}><button type="button" className="action-menu-trigger" aria-expanded={openActionsId === resident.id} onClick={() => setOpenActionsId((current) => current === resident.id ? "" : resident.id)}><span className="action-menu-dots">•••</span><span>Actions</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>{openActionsId === resident.id &&               <div className="action-menu-popover" role="menu"><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setResidentTab("overview"); setSelectedResidentId(resident.id); }}><ResidentActionIcon type="edit" />View / edit</button><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setResidentTab("notes"); setSelectedResidentId(resident.id); }}><ResidentActionIcon type="note" />Resident notes</button>{canAssign && <button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setAssignResidentId(resident.id); }}><ResidentActionIcon type="assign" />Assign Staff</button>}</div>}</div></td></tr>)}</tbody></table></div>
+              <div className="table-wrap"><table><thead><tr><th>Resident</th><th>Resident number</th><th>Assigned staff</th><th>Admission</th><th>Status</th><th /></tr></thead><tbody>{filteredResidents.map((resident) => <tr key={resident.id}><td><button className="table-link" onClick={() => { setResidentTab("overview"); setSelectedResidentId(resident.id); }}><strong>{resident.full_name}</strong><span className="table-sub">{resident.gender || "Personal profile"}</span></button></td><td>{resident.resident_number}</td><td>{resident.assigned_staff.length ? resident.assigned_staff.map((staff) => staff.name).join(", ") : "Unassigned"}</td><td><ClientDate value={resident.admission_date} mode="date" /></td><td><span className="status-pill ok">{resident.status}</span></td><td><div className="action-menu" ref={openActionsId === resident.id ? actionsRef : undefined}><button type="button" className="action-menu-trigger" aria-expanded={openActionsId === resident.id} onClick={() => setOpenActionsId((current) => current === resident.id ? "" : resident.id)}><span className="action-menu-dots">•••</span><span>Actions</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>{openActionsId === resident.id && <div className="action-menu-popover" role="menu"><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setNoteResidentId(resident.id); }}><ResidentActionIcon type="note" />Add resident note</button><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setResidentTab("overview"); setSelectedResidentId(resident.id); }}><ResidentActionIcon type="edit" />View / edit</button><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setResidentTab("notes"); setSelectedResidentId(resident.id); }}><ResidentActionIcon type="note" />Resident notes</button>{canAssign && <button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setAssignResidentId(resident.id); }}><ResidentActionIcon type="assign" />Assign Staff</button>}</div>}</div></td></tr>)}</tbody></table></div>
             )}
           </section>
         </div>

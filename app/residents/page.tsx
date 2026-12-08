@@ -4,14 +4,14 @@ import { getPool } from "@/lib/db";
 import { getAuthorizedResidentIds } from "@/lib/access";
 import ResidentWorkspace from "./resident-workspace";
 
-export default async function ResidentsPage() {
+export default async function ResidentsPage({ searchParams }: { searchParams: { residentId?: string } }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const permissions = await getUserPermissions(session.id);
   if (residentIds && residentIds.length === 0) {
-    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canAssign={false} />;
+    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canAssign={false} initialSelectedResidentId={searchParams.residentId ?? ""} />;
   }
   const params = residentIds ? [residentIds.join(",")] : [];
   const accessClause = residentIds ? "AND r.id = ANY(string_to_array($1, ',')::uuid[])" : "";
@@ -73,5 +73,5 @@ export default async function ResidentsPage() {
       logged_at: entry.logged_at instanceof Date ? entry.logged_at.toISOString() : String(entry.logged_at)
     }))
   }));
-  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff"].includes(session.role)} canAssign={permissions.includes("assignments.manage")} />;
+  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff"].includes(session.role)} canAssign={permissions.includes("assignments.manage")} initialSelectedResidentId={searchParams.residentId ?? ""} />;
 }

@@ -43,10 +43,12 @@ export async function POST(request: Request) {
   if (!permissions.includes("care_logs.create")) {
     return NextResponse.json({ error: "You do not have permission to create care logs" }, { status: 403 });
   }
+
   const body = (await request.json()) as Record<string, string>;
   if (!body.residentId || !body.shift) {
     return NextResponse.json({ error: "Resident and shift are required" }, { status: 400 });
   }
+
   try {
     const resident = await getPool().query<{ facility_id: string | null }>(
       "SELECT facility_id FROM residents WHERE id = $1 AND status != 'discharged'",
@@ -88,4 +90,48 @@ export async function POST(request: Request) {
     console.error("Care log creation failed", error);
     return NextResponse.json({ error: "Unable to create care log" }, { status: 500 });
   }
+}
+
+export async function PATCH(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const permissions = await getUserPermissions(session.id);
+  if (!permissions.includes("care_logs.manage")) return NextResponse.json({ error: "You do not have permission to edit care logs" }, { status: 403 });
+  const body = (await request.json()) as Record<string, string>;
+  if (!body.id || !body.residentId || !body.shift) return NextResponse.json({ error: "Note, resident, and shift are required" }, { status: 400 });
+  const residentIds = await getAuthorizedResidentIds(session.id, session.role);
+  if (residentIds && !residentIds.includes(body.residentId)) return NextResponse.json({ error: "Resident is not assigned to your staff account" }, { status: 403 });
+  const result = await getPool().query(
+    `UPDATE daily_care_logs SET resident_id = $1, entry_date = COALESCE(NULLIF($2, '')::date, entry_date),
+       entry_time = COALESCE(NULLIF($3, '')::time, entry_time), shift = $4,
+       status = CASE WHEN $5 = 'submitted' THEN 'submitted' ELSE 'draft' END,
+       general_presentation = $6, mood = $7, physical_wellbeing = $8, personal_hygiene = $9,
+       meals_nutrition = $10, fluid_intake = $11, activities = $12, community_outings = $13,
+       social_interactions = $14, sleep_observations = $15, health_observations = $16,
+       behavioural_observations = $17, support_provided = $18, support_outcome = $19,
+       additional_notes = $20, updated_at = now()
+     WHERE id = $21 RETURNING id`,
+    [body.residentId, body.entryDate ?? "", body.entryTime ?? "", body.shift, body.status ?? "draft",
+      body.generalPresentation ?? "", body.mood ?? "", body.physicalWellbeing ?? "",
+      body.personalHygiene ?? "", body.mealsNutrition ?? "", body.fluidIntake ?? "",
+      body.activities ?? "", body.communityOutings ?? "", body.socialInteractions ?? "",
+      body.sleepObservations ?? "", body.healthObservations ?? "", body.behaviouralObservations ?? "",
+      body.supportProvided ?? "", body.supportOutcome ?? "", body.additionalNotes ?? "", body.id]
+  );
+  if (!result.rowCount) return NextResponse.json({ error: "Resident note not found" }, { status: 404 });
+  await getPool().query(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id) VALUES ($1, 'updated', 'daily_care_log', $2)`, [session.id, body.id]);
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const permissions = await getUserPermissions(session.id);
+  if (!permissions.includes("care_logs.manage")) return NextResponse.json({ error: "You do not have permission to delete care logs" }, { status: 403 });
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Note id is required" }, { status: 400 });
+  const result = await getPool().query(`DELETE FROM daily_care_logs WHERE id = $1 RETURNING id`, [id]);
+  if (!result.rowCount) return NextResponse.json({ error: "Resident note not found" }, { status: 404 });
+  await getPool().query(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id) VALUES ($1, 'deleted', 'daily_care_log', $2)`, [session.id, id]);
+  return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export type TableAction = {
   label: string;
@@ -43,10 +44,13 @@ export default function TableActionMenu({ actions }: { actions: TableAction[] })
       <span className="action-menu-dots">•••</span><span>Actions</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    {open && position && <div className="action-menu-popover action-menu-popover-fixed" role="menu" style={{ top: position.top, left: position.left, transform: position.above ? "translateY(-100%)" : undefined }}>
-      {actions.map((action) => action.href
-        ? <a href={action.href} role="menuitem" className={action.danger ? "danger-text" : undefined} key={action.label} onClick={() => setOpen(false)}>{action.label}</a>
-        : <button type="button" role="menuitem" className={action.danger ? "danger-text" : undefined} key={action.label} onClick={() => { setOpen(false); action.onSelect?.(); }}>{action.label}</button>)}
-    </div>}
+    {open && position && typeof document !== "undefined" && createPortal(
+      <div className="action-menu-popover action-menu-popover-fixed" role="menu" onMouseDown={(event) => event.stopPropagation()} style={{ top: position.top, left: position.left, transform: position.above ? "translateY(-100%)" : undefined }}>
+        {actions.map((action) => action.href
+          ? <a href={action.href} role="menuitem" className={action.danger ? "danger-text" : undefined} key={action.label} onClick={() => setOpen(false)}>{action.label}</a>
+          : <button type="button" role="menuitem" className={action.danger ? "danger-text" : undefined} key={action.label} onClick={() => { setOpen(false); action.onSelect?.(); }}>{action.label}</button>)}
+      </div>,
+      document.body
+    )}
   </div>;
 }

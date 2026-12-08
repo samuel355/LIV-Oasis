@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import GlobalSidebar from "@/app/components/global-sidebar";
+import InternalNavigation from "@/app/components/internal-navigation";
 import LogoNavigation from "@/app/components/logo-navigation";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><GlobalSidebar /><LogoNavigation>{children}</LogoNavigation></body>
+      <body><GlobalSidebar /><InternalNavigation><LogoNavigation>{children}</LogoNavigation></InternalNavigation></body>
     </html>
   );
 }
