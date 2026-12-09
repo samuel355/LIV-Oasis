@@ -3,17 +3,17 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 
-async function requireSuperAdmin() {
+async function requirePlatformAdmin() {
   const session = await getSession();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (session.role !== "super_admin") {
-    return { error: NextResponse.json({ error: "Super administrator access required" }, { status: 403 }) };
+  if (!["super_admin", "administrator"].includes(session.role)) {
+    return { error: NextResponse.json({ error: "Platform administrator access required" }, { status: 403 }) };
   }
   return { session };
 }
 
 export async function GET() {
-  const auth = await requireSuperAdmin();
+  const auth = await requirePlatformAdmin();
   if (auth.error) return auth.error;
   const result = await getPool().query(
     `SELECT i.id, i.name, i.slug, i.legal_name, i.phone, i.email, i.address,
@@ -31,8 +31,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireSuperAdmin();
+  const auth = await requirePlatformAdmin();
   if (auth.error) return auth.error;
+  if (auth.session.role !== "super_admin") {
+    return NextResponse.json({ error: "Super administrator access required" }, { status: 403 });
+  }
   const body = await request.json() as {
     name?: string; legalName?: string; slug?: string; phone?: string; email?: string; address?: string;
     subscriptionPlan?: string; subscriptionStartsOn?: string; subscriptionEndsOn?: string;

@@ -11,7 +11,7 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const permissions = await getUserPermissions(session.id);
   if (residentIds && residentIds.length === 0) {
-    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canAssign={false} initialSelectedResidentId={searchParams.residentId ?? ""} />;
+    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canAssign={false} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
   }
   const params = residentIds ? [residentIds.join(",")] : [];
   const accessClause = residentIds ? "AND r.id = ANY(string_to_array($1, ',')::uuid[])" : "";
@@ -21,6 +21,8 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
             r.admission_date, r.status, r.address, r.phone, r.emergency_contact,
             r.allergies, r.dietary_requirements, r.mobility_requirements,
             r.support_needs, r.additional_notes,
+            f.id AS facility_id, f.name AS facility_name,
+            i.id AS institution_id, i.name AS institution_name,
             COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', u.full_name) ORDER BY u.full_name)
                       FROM resident_staff_assignments a JOIN users u ON u.id = a.staff_user_id
                       WHERE a.resident_id = r.id AND a.status = 'active'), '[]') AS assigned_staff,
@@ -48,6 +50,8 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
                         AND concat_ws('', d.general_presentation, d.mood, d.physical_wellbeing,
                           d.activities, d.support_provided, d.support_outcome, d.additional_notes) <> ''), '[]') AS notes_entries
      FROM residents r
+     LEFT JOIN facilities f ON f.id = r.facility_id
+     LEFT JOIN institutions i ON i.id = f.institution_id
      WHERE r.status != 'discharged' ${accessClause}
      ORDER BY r.full_name ASC`,
     params
@@ -73,5 +77,5 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
       logged_at: entry.logged_at instanceof Date ? entry.logged_at.toISOString() : String(entry.logged_at)
     }))
   }));
-  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff"].includes(session.role)} canAssign={permissions.includes("assignments.manage")} initialSelectedResidentId={searchParams.residentId ?? ""} />;
+  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff"].includes(session.role)} canAssign={permissions.includes("assignments.manage")} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
 }
