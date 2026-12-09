@@ -13,8 +13,10 @@ const links = [
   ["Shift & Handover", "/staff-shifts", "arrows"],
   ["Medication (MAR)", "/medications", "pill"],
   ["Incident Reports", "/incidents", "alert"],
-  ["Health & Appointments", "/appointments", "calendar"],
+  ["Policies & Procedures", "/policies", "clipboard"],
+  ["Payroll", "#", "briefcase"],
   ["Reports & Audit", "/reports", "chart"],
+  ["Institutions", "/institutions", "building"],
   ["User Management", "/users", "user"]
 ];
 
@@ -32,7 +34,8 @@ function NavigationIcon({ name }: { name: string }) {
     home: <><path d="m3 11 9-7 9 7" /><path d="M5 10v10h14V10M9 20v-6h6v6" /></>,
     briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5h8v2M3 12h18M10 12v2h4v-2" /></>,
     chart: <><path d="M4 19V5M4 19h17" /><path d="m7 15 3-4 3 2 5-7" /></>,
-    user: <><circle cx="12" cy="8" r="3" /><path d="M5 20a7 7 0 0 1 14 0" /></>
+    user: <><circle cx="12" cy="8" r="3" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
+    building: <><path d="M4 20V5l8-2 8 2v15" /><path d="M8 8h1M15 8h1M8 12h1M15 12h1M8 16h1M15 16h1M12 3v17" /></>
   };
   return <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>;
 }
@@ -83,8 +86,8 @@ export default function GlobalSidebar() {
         ))}
       </nav>
       <div className="global-sidebar-footer">
-        <span className="eyebrow">Compliance Guard</span>
-        <strong>HIPAA & CMS ready</strong>
+        <span className="eyebrow">LIV Oasis</span>
+        <strong>Care records, connected</strong>
       </div>
       <form className="sidebar-logout-form" action="/api/auth/logout" method="post"><button className="sidebar-logout" type="submit">Log out</button></form>
       </aside>

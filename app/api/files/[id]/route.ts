@@ -1,7 +1,7 @@
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getAuthorizedResidentIds } from "@/lib/access";
 import { getStorageConfig } from "@/lib/storage";
@@ -19,6 +19,12 @@ export async function GET(request: Request, context: { params: { id: string } })
   const document = result.rows[0];
   if (!document) return NextResponse.json({ error: "Document not found" }, { status: 404 });
 
+  if (document.entity_type === "policy") {
+    const permissions = await getUserPermissions(session.id);
+    if (!permissions.includes("policies.view") && !permissions.includes("policies.manage")) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
   if (document.entity_type === "resident") {
     const authorizedIds = await getAuthorizedResidentIds(session.id, session.role);
     if (authorizedIds && !authorizedIds.includes(document.entity_id)) {
@@ -28,12 +34,13 @@ export async function GET(request: Request, context: { params: { id: string } })
 
   try {
     const storage = getStorageConfig();
+    const preview = new URL(request.url).searchParams.get("preview") === "1";
     const downloadUrl = await getSignedUrl(
       storage.client,
       new GetObjectCommand({
         Bucket: document.bucket_name,
         Key: document.object_key,
-        ResponseContentDisposition: `attachment; filename="${document.file_name.replace(/["\r\n]/g, "_")}"`
+        ResponseContentDisposition: `${preview ? "inline" : "attachment"}; filename="${document.file_name.replace(/["\r\n]/g, "_")}"`
       }),
       { expiresIn: 900 }
     );

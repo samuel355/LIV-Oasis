@@ -1,8 +1,10 @@
-const allowedExtensions = [".pdf", ".doc", ".docx"];
+const allowedExtensions = [".pdf", ".doc", ".docx", ".txt", ".md"];
 const allowedMimeTypes = new Set([
   "application/pdf",
   "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "text/markdown"
 ]);
 
 export function isAllowedAttachment(fileName: string, mimeType: string) {
@@ -11,4 +13,4 @@ export function isAllowedAttachment(fileName: string, mimeType: string) {
   return mimeType.startsWith("image/") || allowedExtensions.includes(extension) || allowedMimeTypes.has(mimeType);
 }
 
-export const attachmentAccept = "image/*,.pdf,.doc,.docx";
+export const attachmentAccept = "image/*,.pdf,.doc,.docx,.txt,.md";

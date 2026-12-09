@@ -11,9 +11,10 @@ function createSlide(pres, theme) {
     ["04", "Shift & Handover"],
     ["05", "Medication (MAR)"],
     ["06", "Incident Reports"],
-    ["07", "Health & Appointments"],
-    ["08", "Reports & Audit"],
-    ["09", "User Management"]
+    ["07", "Policies & Procedures"],
+    ["08", "Payroll"],
+    ["09", "Reports & Audit"],
+    ["10", "User Management"]
   ];
   links.forEach((item, i) => {
     const col = i % 3;

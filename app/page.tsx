@@ -1,6 +1,7 @@
 import { getDatabaseSnapshot } from "@/lib/db";
 import { getPool } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { getAuthorizedResidentIds } from "@/lib/access";
 import { redirect } from "next/navigation";
 import NotificationCenter from "@/app/notifications/notification-center";
 import CurrentDateTime from "@/app/components/current-date-time";
@@ -42,11 +43,14 @@ export default async function Dashboard() {
 
   let residents: { id: string; full_name: string; resident_number: string }[] = [];
   try {
+    const authorizedResidentIds = await getAuthorizedResidentIds(session.id, session.role);
     const residentResult = await getPool().query<{ id: string; full_name: string; resident_number: string }>(
       `SELECT id, full_name, resident_number
        FROM residents
        WHERE status != 'discharged'
+       ${authorizedResidentIds ? "AND id = ANY(string_to_array($1, ',')::uuid[])" : ""}
        ORDER BY full_name`
+      , authorizedResidentIds ? [authorizedResidentIds.join(",")] : []
     );
     residents = residentResult.rows;
   } catch (error) {
@@ -104,7 +108,8 @@ export default async function Dashboard() {
           <a className="nav-item" href="/staff-shifts">Staff & shifts <span>♙</span></a>
           <a className="nav-item" href="/medications">Medication <span>✚</span></a>
           <a className="nav-item" href="/incidents">Incidents <span>!</span></a>
-          <a className="nav-item" href="/appointments">Appointments <span>◷</span></a>
+          <a className="nav-item" href="/policies">Policies & procedures <span>▣</span></a>
+          <a className="nav-item" href="#">Payroll <span>↗</span></a>
           <a className="nav-item" href="/behaviour">Behaviour <span>◌</span></a>
           <a className="nav-item" href="/users">User management <span>♙</span></a>
           <a className="nav-item" href="/account">My account <span>◉</span></a>

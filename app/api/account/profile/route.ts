@@ -44,7 +44,7 @@ export async function PATCH(request: Request) {
       [session.id, JSON.stringify({ fields: ["name", "email", "phone", "address"] })]
     );
     await client.query("COMMIT");
-    await createSession({ id: session.id, email, fullName, role: session.role });
+    await createSession({ id: session.id, email, fullName, role: session.role, institutionId: session.institutionId });
     return NextResponse.json({ ok: true });
   } catch (error) {
     await client.query("ROLLBACK");

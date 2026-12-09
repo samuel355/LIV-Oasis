@@ -25,10 +25,14 @@ export async function POST(request: Request) {
       full_name: string;
       password_hash: string;
       role: string;
+      institution_id: string | null;
     }>(
       `SELECT u.id, u.email, u.first_name, u.last_name,
               COALESCE(NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.full_name) AS full_name,
-              u.password_hash, r.name AS role
+              u.password_hash, r.name AS role,
+              (SELECT iu.institution_id FROM institution_users iu
+               WHERE iu.user_id = u.id AND iu.status = 'active'
+               ORDER BY iu.is_primary DESC LIMIT 1) AS institution_id
        FROM users u JOIN roles r ON r.id = u.role_id
        WHERE lower(u.email) = $1 AND u.status = 'active'`,
       [email]
@@ -39,7 +43,7 @@ export async function POST(request: Request) {
     }
 
     await getPool().query("UPDATE users SET last_login_at = now() WHERE id = $1", [user.id]);
-    await createSession({ id: user.id, email: user.email, fullName: user.full_name, role: user.role });
+    await createSession({ id: user.id, email: user.email, fullName: user.full_name, role: user.role, institutionId: user.institution_id });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Login failed", error);

@@ -6,7 +6,7 @@ const reportLinks = [
   ["Daily care reports", "/care-logs", "Review resident documentation by date, shift, and staff member."],
   ["Medication administration", "/medications", "Review medication schedules and administration outcomes."],
   ["Incident reports", "/incidents", "Review submitted incidents and follow-up status."],
-  ["Appointments and health", "/appointments", "Review upcoming and completed health appointments."],
+  ["Policies and procedures", "/policies", "Read current guidance, FAQs, and operational procedures."],
   ["Behaviour records", "/behaviour", "Review ABC documentation and resident wellbeing trends."],
   ["House operations", "/operations", "Review cleaning and maintenance activity."]
 ];
@@ -21,7 +21,7 @@ export default async function ReportsPage() {
     SELECT 'Care logs' AS label, count(*)::text AS total FROM daily_care_logs
     UNION ALL SELECT 'Medication records', count(*)::text FROM medication_administration
     UNION ALL SELECT 'Incidents', count(*)::text FROM incident_reports
-    UNION ALL SELECT 'Appointments', count(*)::text FROM appointments
+    UNION ALL SELECT 'Policies', count(*)::text FROM policies_procedures
     UNION ALL SELECT 'Behaviour records', count(*)::text FROM behaviour_records
   `);
 
@@ -36,7 +36,8 @@ export default async function ReportsPage() {
           <a className="nav-item" href="/staff-shifts">Staff & shifts <span>♙</span></a>
           <a className="nav-item" href="/medications">Medication <span>✚</span></a>
           <a className="nav-item" href="/incidents">Incidents <span>!</span></a>
-          <a className="nav-item" href="/appointments">Appointments <span>◷</span></a>
+          <a className="nav-item" href="/policies">Policies & procedures <span>▣</span></a>
+          <a className="nav-item" href="#">Payroll <span>↗</span></a>
           <a className="nav-item" href="/behaviour">Behaviour <span>◌</span></a>
           <a className="nav-item" href="/operations">House operations <span>⌂</span></a>
           <a className="nav-item active" href="/reports">Reports <span>▤</span></a>

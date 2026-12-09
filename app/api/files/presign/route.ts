@@ -1,7 +1,7 @@
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getStorageConfig, MAX_FILE_SIZE } from "@/lib/storage";
 import { isAllowedAttachment } from "@/lib/file-types";
@@ -23,10 +23,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Files must be 250 MB or smaller" }, { status: 413 });
   }
   if (!isAllowedAttachment(body.fileName, body.mimeType)) {
-    return NextResponse.json({ error: "Only images, PDF files, and Word documents are supported" }, { status: 415 });
+    return NextResponse.json({ error: "Only images, PDF, Word, and text documents are supported" }, { status: 415 });
   }
   if (!/^[a-zA-Z0-9_-]+$/.test(body.entityType)) {
     return NextResponse.json({ error: "Invalid record type" }, { status: 400 });
+  }
+  if (body.entityType === "policy") {
+    const permissions = await getUserPermissions(session.id);
+    if (!permissions.includes("policies.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const policy = await getPool().query("SELECT id FROM policies_procedures WHERE id = $1", [body.entityId]);
+    if (!policy.rowCount) return NextResponse.json({ error: "Policy not found" }, { status: 404 });
   }
 
   try {

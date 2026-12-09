@@ -11,6 +11,7 @@ export type SessionUser = {
   email: string;
   fullName: string;
   role: string;
+  institutionId?: string | null;
 };
 
 export async function createSession(user: SessionUser) {
@@ -44,7 +45,8 @@ export async function getSession(): Promise<SessionUser | null> {
       id: String(payload.id),
       email: String(payload.email),
       fullName: String(payload.fullName),
-      role: String(payload.role)
+      role: String(payload.role),
+      institutionId: payload.institutionId ? String(payload.institutionId) : null
     };
   } catch {
     return null;
