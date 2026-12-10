@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { getDatabaseSnapshot, getPool } from "@/lib/db";
+import { getAuthorizedResidentIds } from "@/lib/access";
 import { redirect } from "next/navigation";
 
 const reportLinks = [
@@ -17,13 +18,16 @@ export default async function ReportsPage() {
 
   const snapshot = await getDatabaseSnapshot();
   const pool = getPool();
-  const result = await pool.query<{ label: string; total: string }>(`
-    SELECT 'Care logs' AS label, count(*)::text AS total FROM daily_care_logs
-    UNION ALL SELECT 'Medication records', count(*)::text FROM medication_administration
-    UNION ALL SELECT 'Incidents', count(*)::text FROM incident_reports
-    UNION ALL SELECT 'Policies', count(*)::text FROM policies_procedures
-    UNION ALL SELECT 'Behaviour records', count(*)::text FROM behaviour_records
-  `);
+  const authorizedResidentIds = await getAuthorizedResidentIds(session.id, session.role);
+  const residentFilter = authorizedResidentIds ? " WHERE resident_id = ANY($1::uuid[])" : "";
+  const result = await pool.query<{ label: string; total: string }>(
+    `SELECT 'Care logs' AS label, count(*)::text AS total FROM daily_care_logs${residentFilter}
+     UNION ALL SELECT 'Medication records', count(*)::text FROM medication_administration${residentFilter}
+     UNION ALL SELECT 'Incidents', count(*)::text FROM incident_reports${residentFilter}
+     UNION ALL SELECT 'Policies', count(*)::text FROM policies_procedures
+     UNION ALL SELECT 'Behaviour records', count(*)::text FROM behaviour_records${residentFilter}`,
+    authorizedResidentIds ? [authorizedResidentIds] : []
+  );
 
   return (
     <main className="app-shell">

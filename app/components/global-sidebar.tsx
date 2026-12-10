@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import LivLogo from "./liv-logo";
 
-const links = [
+const allLinks = [
   ["Overview / Dashboard", "/", "grid"],
   ["Residents", "/residents", "users"],
   ["Resident Notes", "/resident-notes", "note"],
@@ -16,8 +16,16 @@ const links = [
   ["Policies & Procedures", "/policies", "clipboard"],
   ["Payroll", "#", "briefcase"],
   ["Reports & Audit", "/reports", "chart"],
-  ["Institutions", "/institutions", "building"],
-  ["User Management", "/users", "user"]
+  ["User Management", "/users", "user"],
+  ["Institutions", "/institutions", "building"]
+];
+
+const staffLinks = [
+  ["Residents", "/residents", "users"],
+  ["Resident Notes", "/resident-notes", "note"],
+  ["Medication (MAR)", "/medications", "pill"],
+  ["Incident Reports", "/incidents", "alert"],
+  ["Policies & Procedures", "/policies", "clipboard"]
 ];
 
 function NavigationIcon({ name }: { name: string }) {
@@ -40,7 +48,7 @@ function NavigationIcon({ name }: { name: string }) {
   return <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>;
 }
 
-export default function GlobalSidebar() {
+export default function GlobalSidebar({ role }: { role?: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -60,6 +68,7 @@ export default function GlobalSidebar() {
     };
   }, [open]);
   if (pathname === "/login") return null;
+  const links = role === "staff" || role === "caregiver" ? staffLinks : allLinks;
 
   return (
     <>

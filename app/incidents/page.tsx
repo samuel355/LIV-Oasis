@@ -18,7 +18,8 @@ export default async function IncidentsPage() {
               i.follow_up_actions, i.incident_types, i.other_incident_type, i.contacted_parties,
               i.worker_name, i.worker_signature, i.worker_signature_date,
               i.supervisor_name, i.supervisor_signature, i.supervisor_signature_date,
-              i.recommendations, i.policy_recommendations,
+              i.recommendations, i.policy_recommendations, i.agency_program,
+              i.position_title, i.witnesses,
               i.created_at, i.updated_at, r.full_name AS resident_name,
               creator.full_name AS reporter_name,
               COALESCE((SELECT json_agg(json_build_object(

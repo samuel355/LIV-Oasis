@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   if (residentIds && residentIds.length === 0) return NextResponse.json({ administrations: [] });
   const result = await getPool().query(
     `SELECT a.id, a.medication_id, a.resident_id, a.scheduled_time, a.actual_time,
-            a.status, a.refusal_reason, a.outcome_notes, a.created_at,
+            a.status, a.refusal_reason, a.outcome_notes, a.admin_initials, a.created_at,
             u.full_name AS staff_name,
             m.medication_name, m.prescribed_dose, m.route,
             r.full_name AS resident_name
@@ -44,13 +44,17 @@ export async function POST(request: Request) {
   }
   const body = (await request.json()) as {
     medicationId?: string; residentId?: string; scheduledTime?: string;
-    status?: string; refusalReason?: string; outcomeNotes?: string;
+    status?: string; refusalReason?: string; outcomeNotes?: string; adminInitials?: string;
   };
   if (!body.medicationId || !body.residentId || !body.scheduledTime || !body.status) {
     return NextResponse.json({ error: "Medication, resident, scheduled time, and status are required" }, { status: 400 });
   }
   const allowedStatuses = ["administered", "refused", "withheld", "missed", "unavailable", "not_applicable"];
   if (!allowedStatuses.includes(body.status)) return NextResponse.json({ error: "Invalid administration status" }, { status: 400 });
+  const adminInitials = body.adminInitials?.trim().toUpperCase();
+  if (body.status === "administered" && (!adminInitials || !/^[A-Z]{2,6}$/.test(adminInitials))) {
+    return NextResponse.json({ error: "Enter 2 to 6 uppercase initials before recording this dose" }, { status: 400 });
+  }
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   if (residentIds && !residentIds.includes(body.residentId)) {
     return NextResponse.json({ error: "Resident is not assigned to your staff account" }, { status: 403 });
@@ -64,21 +68,21 @@ export async function POST(request: Request) {
   }
   const result = await getPool().query<{ id: string }>(
     `INSERT INTO medication_administration
-       (medication_id, resident_id, staff_user_id, scheduled_time, actual_time, status, refusal_reason, outcome_notes)
-     VALUES ($1, $2, $3, $4, CASE WHEN $5 = 'administered' THEN now() ELSE NULL END, $5, $6, $7)
+       (medication_id, resident_id, staff_user_id, scheduled_time, actual_time, status, refusal_reason, outcome_notes, admin_initials)
+     VALUES ($1, $2, $3, $4, CASE WHEN $5 = 'administered' THEN now() ELSE NULL END, $5, $6, NULL, $7)
      ON CONFLICT DO NOTHING
      RETURNING id`,
-    [body.medicationId, body.residentId, session.id, body.scheduledTime, body.status, body.refusalReason || null, body.outcomeNotes || null]
+    [body.medicationId, body.residentId, session.id, body.scheduledTime, body.status, body.refusalReason || null, adminInitials || null]
   );
   let administrationId = result.rows[0]?.id;
   if (!result.rowCount) {
     const updated = await getPool().query<{ id: string }>(
       `UPDATE medication_administration
        SET staff_user_id = $1, actual_time = CASE WHEN $2 = 'administered' THEN now() ELSE NULL END,
-           status = $2, refusal_reason = $3, outcome_notes = $4
+           status = $2, refusal_reason = $3, outcome_notes = NULL, admin_initials = $4
        WHERE medication_id = $5 AND resident_id = $6 AND scheduled_time = $7
        RETURNING id`,
-      [session.id, body.status, body.refusalReason || null, body.outcomeNotes || null, body.medicationId, body.residentId, body.scheduledTime]
+      [session.id, body.status, body.refusalReason || null, adminInitials || null, body.medicationId, body.residentId, body.scheduledTime]
     );
     administrationId = updated.rows[0]?.id;
   }
@@ -90,7 +94,7 @@ export async function POST(request: Request) {
       residentId: body.residentId,
       scheduledTime: body.scheduledTime,
       status: body.status,
-      outcomeNotes: body.outcomeNotes || null
+      adminInitials: adminInitials || null
     })]
   );
   return NextResponse.json({ id: administrationId }, { status: result.rowCount ? 201 : 200 });

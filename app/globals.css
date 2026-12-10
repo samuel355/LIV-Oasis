@@ -373,9 +373,24 @@ h3 { font-size: 16px; margin-top: 5px; }
 .mar-check input { width: 1.2rem; height: 1.2rem; accent-color: #006d77; }
 .mar-check { align-items: end; }
 .mar-check label { display: grid; justify-items: center; gap: .25rem; color: #006d77; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.mar-admin-initials { display: grid; gap: .25rem; margin-top: .45rem; color: #006d77; font-size: .68rem; font-weight: 700; }
+.mar-admin-initials input { width: 7rem; border: 1px solid #d5e5e9; border-radius: 8px; padding: .42rem .55rem; color: #284b52; background: #fff; font: 700 .78rem/1.2 Arial, sans-serif; text-transform: uppercase; letter-spacing: .12em; }
+.mar-admin-initials input:invalid:not(:placeholder-shown) { border-color: #d26f4c; }
 .mar-save-note { border: 0; background: transparent; color: #d26f4c; cursor: pointer; font: 700 .65rem Arial, sans-serif; }
 .mar-save-note:disabled { opacity: .5; cursor: wait; }
 .mar-admin-note { width: 100%; margin-top: .5rem; border: 1px solid #d5e5e9; border-radius: 8px; padding: .45rem .55rem; resize: vertical; color: #284b52; font: .72rem/1.35 inherit; }
+.activity-list, .open-work-list { display: grid; gap: .75rem; }
+.activity-item { display: flex; gap: .7rem; align-items: flex-start; padding: .65rem 0; border-bottom: 1px solid #edf3f4; }
+.activity-item:last-child { border-bottom: 0; }
+.activity-dot { width: .55rem; height: .55rem; margin-top: .25rem; border-radius: 50%; background: var(--teal); flex: 0 0 auto; }
+.activity-item div { display: grid; gap: .2rem; }
+.activity-item strong, .empty-row strong { color: var(--navy); font-size: .75rem; }
+.activity-item span, .empty-row span { color: var(--muted); font-size: .68rem; }
+.open-work-list .empty-row { display: flex; align-items: center; gap: .7rem; text-decoration: none; }
+.open-work-list .empty-row div { display: grid; gap: .2rem; flex: 1; }
+.open-work-list .empty-row b { color: var(--teal); }
+.live-chart .chart-bars { align-items: end; }
+.live-chart .chart-bars i { min-height: 4px; }
 .time-format-select { display: grid; gap: .25rem; color: #58727a; font-size: .64rem; font-weight: 700; }
 .time-format-select select { min-height: 30px; border: 1px solid #d5e5e9; border-radius: 7px; padding: 0 .45rem; color: #28525a; background: #fff; font: inherit; }
 .schedule-times-field { display: grid; gap: .55rem; align-content: start; }

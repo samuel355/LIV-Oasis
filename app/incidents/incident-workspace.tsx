@@ -82,6 +82,9 @@ export default function IncidentWorkspace({ residents, initialIncidents, canMana
     setError("");
     const formData = new FormData(event.currentTarget);
     const values = Object.fromEntries(formData.entries()) as Record<string, string | string[]>;
+    if (typeof values.occurredDate === "string" && typeof values.occurredTime === "string") {
+      values.occurredAt = `${values.occurredDate}T${values.occurredTime}`;
+    }
     values.incidentTypes = formData.getAll("incidentTypes").map(String);
     values.contactedParties = formData.getAll("contactedParties").map(String);
     const response = await fetch("/api/incidents", {
@@ -165,6 +168,8 @@ function ActionIcon({ type }: { type: "edit" | "trash" | "view" | "download" }) 
 
 function IncidentForm({ incident, residents, error, saving, onCancel, onSubmit }: { incident: Incident | null; residents: Resident[]; error: string; saving: boolean; onCancel: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   const occurredAt = formatDateTimeInput(incident?.occurred_at);
+  const occurredDate = occurredAt.slice(0, 10);
+  const occurredTime = occurredAt.slice(11, 16);
   const [otherIncidentType, setOtherIncidentType] = useState(String(incident?.other_incident_type || ""));
   const description = String(incident?.description || "");
   const timeMatch = description.match(/^Time:\s*([^\n]+)\n/);
@@ -173,10 +178,14 @@ function IncidentForm({ incident, residents, error, saving, onCancel, onSubmit }
   return <form className="panel resident-form" onSubmit={onSubmit}>
     <div className="resident-modal-head"><div><span className="eyebrow">{incident ? "Edit report" : "New report"}</span><h3 id="incident-form-title">{incident ? incident.incident_reference : "Incident details"}</h3></div><button type="button" className="icon-close" aria-label="Close incident dialog" onClick={onCancel}>×</button></div>
     <div className="form-grid">
-      <label>Resident<SearchableSelect name="residentId" required defaultValue={incident?.resident_id || ""} placeholder="Search residents" options={residents.map((resident) => ({ value: resident.id, label: `${resident.full_name} · ${resident.resident_number}` }))} /></label>
-      <label>Category<select name="category" defaultValue={incident?.category || "other"}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
-      <label>Date and time<input name="occurredAt" type="datetime-local" required defaultValue={occurredAt} /></label>
-      <label>Location<input name="location" defaultValue={incident?.location || ""} /></label>
+      <label>Child / resident name<SearchableSelect name="residentId" required defaultValue={incident?.resident_id || ""} placeholder="Search residents" options={residents.map((resident) => ({ value: resident.id, label: `${resident.full_name} · ${resident.resident_number}` }))} /></label>
+      <label>Incident category<select name="category" defaultValue={incident?.category || "other"}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+      <label>Date of incident<input name="occurredDate" type="date" required defaultValue={occurredDate} /></label>
+      <label>Time of incident<input name="occurredTime" type="time" required defaultValue={occurredTime} /></label>
+      <label>Location of incident<input name="location" defaultValue={incident?.location || ""} /></label>
+      <label>Agency / program<input name="agencyProgram" defaultValue={incident?.agency_program || "LIV Oasis"} /></label>
+      <label>Position / title<input name="positionTitle" defaultValue={incident?.position_title || ""} placeholder="Caregiver, supervisor, etc." /></label>
+      <label className="full-span">Who was involved / witness(es)<textarea name="witnesses" rows={2} defaultValue={incident?.witnesses || ""} /></label>
       <fieldset className="incident-checkbox-group full-span"><legend>Type of incident <small>(select all that apply)</small></legend><div className="incident-checkbox-grid">{incidentTypeOptions.map(([value, label]) => <label key={value}><input type="checkbox" name="incidentTypes" value={value} defaultChecked={selectedIncidentTypes.includes(value) || (!selectedIncidentTypes.length && value === incident?.category)} onChange={(event) => { if (value === "other") setOtherIncidentType(event.currentTarget.checked ? otherIncidentType : ""); }} />{label}</label>)}</div>{(otherIncidentType || selectedIncidentTypes.includes("other")) && <label className="incident-other-field">Other incident type<input name="otherIncidentType" value={otherIncidentType} onChange={(event) => setOtherIncidentType(event.target.value)} placeholder="Describe the other incident type" required /></label>}</fieldset>
       <label>Description time<input name="descriptionTime" type="time" defaultValue={timeMatch?.[1] || ""} /></label>
       <label className="full-span">Description of incident and action taken<textarea name="description" rows={7} required defaultValue={timeMatch ? description.slice(timeMatch[0].length) : description} /></label>

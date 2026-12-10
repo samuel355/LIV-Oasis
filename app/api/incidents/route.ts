@@ -50,17 +50,20 @@ export async function POST(request: Request) {
       outcome, follow_up_actions, incident_types, other_incident_type, contacted_parties,
       worker_name, worker_signature, worker_signature_date,
       supervisor_name, supervisor_signature, supervisor_signature_date,
-      recommendations, policy_recommendations, status, reporting_user_id
+      recommendations, policy_recommendations, agency_program, position_title,
+      witnesses, status, reporting_user_id
     ) VALUES ($1, NULLIF($2, '')::uuid, $3::timestamptz, $4, $5, $6, $7, $8, $9, $10, $11, $12,
       $13::text[], NULLIF($14, ''), $15::text[], NULLIF($16, ''), NULLIF($17, ''), NULLIF($18, '')::date,
-      NULLIF($19, ''), NULLIF($20, ''), NULLIF($21, '' )::date, NULLIF($22, ''), NULLIF($23, ''), 'submitted', $24)
+      NULLIF($19, ''), NULLIF($20, ''), NULLIF($21, '' )::date, NULLIF($22, ''), NULLIF($23, ''),
+      NULLIF($24, ''), NULLIF($25, ''), NULLIF($26, ''), 'submitted', $27)
     RETURNING id`,
     [reference, residentId, body.occurredAt, body.location || "", body.category,
       description, body.eventsLeadingUp || "", body.immediateActions || "", body.medicalIntervention || "",
       body.peopleNotified || "", body.outcome || "", body.followUpActions || "", incidentTypes,
       body.otherIncidentType || "", contactedParties, body.workerName || "", body.workerSignature || "", body.workerSignatureDate || "",
       body.supervisorName || "", body.supervisorSignature || "", body.supervisorSignatureDate || "",
-      body.recommendations || "", body.policyRecommendations || "", session.id]
+      body.recommendations || "", body.policyRecommendations || "", body.agencyProgram || "",
+      body.positionTitle || "", body.witnesses || "", session.id]
   );
   await getPool().query(
     `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
@@ -97,14 +100,17 @@ export async function PATCH(request: Request) {
          worker_name = NULLIF($14, ''), worker_signature = NULLIF($15, ''),
          worker_signature_date = NULLIF($16, '')::date, supervisor_name = NULLIF($17, ''),
          supervisor_signature = NULLIF($18, ''), supervisor_signature_date = NULLIF($19, ''),
-         recommendations = NULLIF($20, ''), policy_recommendations = NULLIF($21, ''), updated_at = now()
+         recommendations = NULLIF($20, ''), policy_recommendations = NULLIF($21, ''),
+         agency_program = NULLIF($22, ''), position_title = NULLIF($23, ''),
+         witnesses = NULLIF($24, ''), updated_at = now()
      WHERE id = $1`,
     [body.id, residentId, body.occurredAt, body.location || "", body.category,
       description, body.immediateActions || "", body.medicalIntervention || "",
       body.peopleNotified || "", body.followUpActions || "", incidentTypes, body.otherIncidentType || "", contactedParties,
       body.workerName || "", body.workerSignature || "", body.workerSignatureDate || "",
       body.supervisorName || "", body.supervisorSignature || "", body.supervisorSignatureDate || "",
-      body.recommendations || "", body.policyRecommendations || ""]
+      body.recommendations || "", body.policyRecommendations || "", body.agencyProgram || "",
+      body.positionTitle || "", body.witnesses || ""]
   );
   await getPool().query(
     `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)

@@ -1,26 +1,12 @@
-import { getDatabaseSnapshot } from "@/lib/db";
 import { getPool } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getAuthorizedResidentIds } from "@/lib/access";
+import { getDashboardData } from "@/lib/dashboard-data";
 import { redirect } from "next/navigation";
 import NotificationCenter from "@/app/notifications/notification-center";
 import CurrentDateTime from "@/app/components/current-date-time";
 import UserMenu from "@/app/components/user-menu";
 import ResidentDashboardSearch from "@/app/components/resident-dashboard-search";
-
-type Metric = {
-  label: string;
-  tableNames: string[];
-  href: string;
-  tone: "teal" | "green" | "amber" | "navy";
-};
-
-const metrics: Metric[] = [
-  { label: "Residents", tableNames: ["residents"], href: "/residents", tone: "teal" },
-  { label: "Active staff", tableNames: ["staff", "staff_records"], href: "/staff-shifts", tone: "green" },
-  { label: "Care logs", tableNames: ["daily_care_logs", "care_logs"], href: "/care-logs", tone: "navy" },
-  { label: "Open incidents", tableNames: ["incident_reports", "incidents"], href: "/incidents", tone: "amber" }
-];
 
 function getGreeting() {
   const hour = Number(new Intl.DateTimeFormat("en-US", {
@@ -31,10 +17,6 @@ function getGreeting() {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
-}
-
-function metricValue(counts: Record<string, number>, tableNames: string[]) {
-  return tableNames.reduce((total, tableName) => total + (counts[tableName] ?? 0), 0);
 }
 
 export default async function Dashboard() {
@@ -75,20 +57,14 @@ export default async function Dashboard() {
     console.error("Unable to load dashboard user name", error);
   }
 
-  let snapshot:
-    | Awaited<ReturnType<typeof getDatabaseSnapshot>>
-    | { connected: false; error: string };
-
+  let dashboard;
   try {
-    snapshot = await getDatabaseSnapshot();
+    dashboard = await getDashboardData(session);
   } catch (error) {
-    snapshot = {
-      connected: false,
-      error: error instanceof Error ? error.message : "Database connection failed"
-    };
+    console.error("Unable to load dashboard data", error);
+    dashboard = null;
   }
 
-  const counts = snapshot.connected ? snapshot.counts : {};
   const greetingName = displayName.trim().split(/\s+/).at(-1) || displayName;
 
   return (
@@ -156,19 +132,30 @@ export default async function Dashboard() {
             <a className="primary-button" href="/residents">+ Add resident</a>
           </div>
 
-          {!snapshot.connected && (
+          {!dashboard && (
             <div className="alert-card">
               <strong>Dashboard data is temporarily unavailable.</strong>
-              <span>{snapshot.error}. Live operational figures will appear when records are available.</span>
+              <span>Live operational figures could not be loaded. Refresh the dashboard or contact support.</span>
             </div>
           )}
 
           <section className="metrics-grid" aria-label="Database metrics">
-            {metrics.map((metric) => (
-              <a className={`metric-card ${metric.tone}`} href={metric.href} key={metric.label} aria-label={`View ${metric.label}`}>
-                <div className="metric-top"><span>{metric.label}</span><b>↗</b></div>
-                <strong>{metricValue(counts, metric.tableNames)}</strong>
-                <span className="metric-note">{snapshot.connected ? "Current total" : "Awaiting data"}</span>
+            {[
+              ["Residents", dashboard?.metrics.residents ?? 0, "/residents", "teal", "Current residents"],
+              ["Away from facility", dashboard?.metrics.awayResidents ?? 0, "/residents", "green", "Currently away"],
+              ["Active staff", dashboard?.metrics.activeStaff ?? 0, "/staff-shifts", "navy", "Active accounts"],
+              ["Staff on duty", dashboard?.metrics.staffOnDuty ?? 0, "/staff-shifts", "green", "Documented today"],
+              ["Care logs completed", dashboard?.metrics.careLogsToday ?? 0, "/care-logs", "teal", "Submitted today"],
+              ["Pending documentation", dashboard?.metrics.pendingDocumentation ?? 0, "/care-logs", "amber", "Drafts needing review"],
+              ["Medication records", dashboard?.metrics.medicationRecordsToday ?? 0, "/medications", "navy", "Recorded today"],
+              ["Open incidents", dashboard?.metrics.openIncidents ?? 0, "/incidents", "amber", "Needs attention"],
+              ["Upcoming appointments", dashboard?.metrics.upcomingAppointments ?? 0, "/appointments", "green", "Scheduled"],
+              ["Maintenance requests", dashboard?.metrics.outstandingMaintenance ?? 0, "/operations", "amber", "Open or in progress"]
+            ].map(([label, value, href, tone, note]) => (
+              <a className={`metric-card ${tone}`} href={String(href)} key={String(label)} aria-label={`View ${label}`}>
+                <div className="metric-top"><span>{label}</span><b>↗</b></div>
+                <strong>{value}</strong>
+                <span className="metric-note">{note}</span>
               </a>
             ))}
           </section>
@@ -176,27 +163,27 @@ export default async function Dashboard() {
           <section className="content-grid">
             <article className="panel completion-panel">
               <div className="panel-heading"><div><span className="eyebrow">Documentation</span><h3>Daily log completion</h3></div><button className="subtle-button">This week ⌄</button></div>
-              <div className="chart-placeholder">
+              <div className="chart-placeholder live-chart">
                 <div className="chart-y"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
-                <div className="chart-area"><div className="chart-line" /><div className="chart-bars"><i /><i /><i /><i /><i /><i /><i /></div><div className="chart-x"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div>
+                <div className="chart-area"><div className="chart-bars">{(dashboard?.completion ?? []).map((day) => <i key={day.day} style={{ height: `${day.total ? Math.max(8, Math.round((day.completed / day.total) * 100)) : 0}%` }} title={`${day.label}: ${day.completed}/${day.total} completed`} />)}</div><div className="chart-x">{(dashboard?.completion ?? []).map((day) => <span key={day.day}>{day.label}</span>)}</div></div>
               </div>
-              <div className="chart-foot"><span><i className="legend-dot teal-dot" />Completed records</span><strong>Connect records to view trends</strong></div>
+              <div className="chart-foot"><span><i className="legend-dot teal-dot" />Completed records</span><strong>{dashboard?.completion.reduce((sum, day) => sum + day.completed, 0) ?? 0} submitted this week</strong></div>
             </article>
 
             <article className="panel activity-panel">
-              <div className="panel-heading"><div><span className="eyebrow">System activity</span><h3>Recent activity</h3></div><button className="text-button">View all →</button></div>
-              <div className="empty-state"><div className="empty-icon">◌</div><strong>No activity yet</strong><span>New records from your team will appear here.</span></div>
+              <div className="panel-heading"><div><span className="eyebrow">System activity</span><h3>Recent activity</h3></div><a className="text-button" href="/notifications">View all →</a></div>
+              {dashboard?.activity.length ? <div className="activity-list">{dashboard.activity.map((item, index) => <div className="activity-item" key={`${item.createdAt}-${index}`}><span className="activity-dot" /><div><strong>{item.title}</strong><span>{item.type} · {item.detail}</span></div></div>)}</div> : <div className="empty-state"><div className="empty-icon">◌</div><strong>No activity yet</strong><span>New records from your team will appear here.</span></div>}
             </article>
           </section>
 
           <section className="lower-grid">
             <article className="panel">
-              <div className="panel-heading"><div><span className="eyebrow">Attention required</span><h3>Open work</h3></div><button className="text-button">View all →</button></div>
-              <div className="empty-row"><span className="status-dot green-dot" /><div><strong>Everything is up to date</strong><span>No outstanding tasks found in the database.</span></div></div>
+              <div className="panel-heading"><div><span className="eyebrow">Attention required</span><h3>Open work</h3></div><a className="text-button" href="/operations">View all →</a></div>
+              {dashboard?.openWork.length ? <div className="open-work-list">{dashboard.openWork.map((item, index) => <a className="empty-row" href={item.href} key={`${item.type}-${index}`}><span className="status-dot amber-dot" /><div><strong>{item.title}</strong><span>{item.type} · Open</span></div><b>→</b></a>)}</div> : <div className="empty-row"><span className="status-dot green-dot" /><div><strong>Everything is up to date</strong><span>No outstanding tasks found in the database.</span></div></div>}
             </article>
             <article className="panel">
-              <div className="panel-heading"><div><span className="eyebrow">Care delivery</span><h3>Team pulse</h3></div><span className={`status-pill ${snapshot.connected ? "ok" : "warn"}`}>{snapshot.connected ? "On track" : "Needs attention"}</span></div>
-              <div className="database-status"><div className="status-ring">{snapshot.connected ? "✓" : "!"}</div><div><strong>{snapshot.connected ? "Ready for today’s care" : "Care overview unavailable"}</strong><span>{snapshot.connected ? "Keep resident records, handovers, and documentation moving." : "Refresh the dashboard when operational records are available."}</span></div></div>
+              <div className="panel-heading"><div><span className="eyebrow">Care delivery</span><h3>Team pulse</h3></div><span className={`status-pill ${dashboard ? "ok" : "warn"}`}>{dashboard ? "Live data" : "Needs attention"}</span></div>
+              <div className="database-status"><div className="status-ring">{dashboard ? "✓" : "!"}</div><div><strong>{dashboard ? "Ready for today’s care" : "Care overview unavailable"}</strong><span>{dashboard ? `${dashboard.metrics.staffOnDuty} staff documented care today, with ${dashboard.metrics.pendingDocumentation} draft records pending.` : "Refresh the dashboard when operational records are available."}</span></div></div>
             </article>
           </section>
         </div>
