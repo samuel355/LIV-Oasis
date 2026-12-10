@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatDateTimeInput } from "@/lib/date-format";
 import SearchableSelect from "@/app/components/searchable-select";
 import ClientDate from "@/app/components/client-date";
+import RichTextEditor from "@/app/components/rich-text-editor";
 
 type Resident = { id: string; resident_number: string; full_name: string };
 type AuditEntry = { action: string; actor: string | null; created_at: string };
@@ -178,7 +179,7 @@ function IncidentForm({ incident, residents, error, saving, onCancel, onSubmit }
   return <form className="panel resident-form" onSubmit={onSubmit}>
     <div className="resident-modal-head"><div><span className="eyebrow">{incident ? "Edit report" : "New report"}</span><h3 id="incident-form-title">{incident ? incident.incident_reference : "Incident details"}</h3></div><button type="button" className="icon-close" aria-label="Close incident dialog" onClick={onCancel}>×</button></div>
     <div className="form-grid">
-      <label>Child / resident name<SearchableSelect name="residentId" required defaultValue={incident?.resident_id || ""} placeholder="Search residents" options={residents.map((resident) => ({ value: resident.id, label: `${resident.full_name} · ${resident.resident_number}` }))} /></label>
+      <label>Resident name<SearchableSelect name="residentId" required defaultValue={incident?.resident_id || ""} placeholder="Search residents" options={residents.map((resident) => ({ value: resident.id, label: `${resident.full_name} · ${resident.resident_number}` }))} /></label>
       <label>Incident category<select name="category" defaultValue={incident?.category || "other"}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
       <label>Date of incident<input name="occurredDate" type="date" required defaultValue={occurredDate} /></label>
       <label>Time of incident<input name="occurredTime" type="time" required defaultValue={occurredTime} /></label>
@@ -188,7 +189,7 @@ function IncidentForm({ incident, residents, error, saving, onCancel, onSubmit }
       <label className="full-span">Who was involved / witness(es)<textarea name="witnesses" rows={2} defaultValue={incident?.witnesses || ""} /></label>
       <fieldset className="incident-checkbox-group full-span"><legend>Type of incident <small>(select all that apply)</small></legend><div className="incident-checkbox-grid">{incidentTypeOptions.map(([value, label]) => <label key={value}><input type="checkbox" name="incidentTypes" value={value} defaultChecked={selectedIncidentTypes.includes(value) || (!selectedIncidentTypes.length && value === incident?.category)} onChange={(event) => { if (value === "other") setOtherIncidentType(event.currentTarget.checked ? otherIncidentType : ""); }} />{label}</label>)}</div>{(otherIncidentType || selectedIncidentTypes.includes("other")) && <label className="incident-other-field">Other incident type<input name="otherIncidentType" value={otherIncidentType} onChange={(event) => setOtherIncidentType(event.target.value)} placeholder="Describe the other incident type" required /></label>}</fieldset>
       <label>Description time<input name="descriptionTime" type="time" defaultValue={timeMatch?.[1] || ""} /></label>
-      <label className="full-span">Description of incident and action taken<textarea name="description" rows={7} required defaultValue={timeMatch ? description.slice(timeMatch[0].length) : description} /></label>
+      <div className="full-span"><RichTextEditor name="description" label="Description of incident and action taken" initialValue={timeMatch ? description.slice(timeMatch[0].length) : description} required /></div>
       <label>Immediate actions<textarea name="immediateActions" rows={3} defaultValue={incident?.immediate_actions || ""} /></label>
       <label>Medical intervention<textarea name="medicalIntervention" rows={3} defaultValue={incident?.medical_intervention || ""} /></label>
       <fieldset className="incident-checkbox-group"><legend>People contacted <small>(select all that apply)</small></legend><div className="incident-checkbox-grid single-column">{contactedPartyOptions.map(([value, label]) => <label key={value}><input type="checkbox" name="contactedParties" value={value} defaultChecked={selectedContactedParties.includes(value)} />{label}</label>)}</div></fieldset>

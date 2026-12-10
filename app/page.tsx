@@ -142,11 +142,10 @@ export default async function Dashboard() {
           <section className="metrics-grid" aria-label="Database metrics">
             {[
               ["Residents", dashboard?.metrics.residents ?? 0, "/residents", "teal", "Current residents"],
-              ["Away from facility", dashboard?.metrics.awayResidents ?? 0, "/residents", "green", "Currently away"],
               ["Active staff", dashboard?.metrics.activeStaff ?? 0, "/staff-shifts", "navy", "Active accounts"],
               ["Staff on duty", dashboard?.metrics.staffOnDuty ?? 0, "/staff-shifts", "green", "Documented today"],
-              ["Care logs completed", dashboard?.metrics.careLogsToday ?? 0, "/care-logs", "teal", "Submitted today"],
-              ["Pending documentation", dashboard?.metrics.pendingDocumentation ?? 0, "/care-logs", "amber", "Drafts needing review"],
+              ["Care logs submitted today", dashboard?.metrics.careLogsToday ?? 0, "/care-logs", "teal", "Completed and submitted"],
+              ["Draft care logs", dashboard?.metrics.pendingDocumentation ?? 0, "/care-logs", "amber", "Not yet submitted"],
               ["Medication records", dashboard?.metrics.medicationRecordsToday ?? 0, "/medications", "navy", "Recorded today"],
               ["Open incidents", dashboard?.metrics.openIncidents ?? 0, "/incidents", "amber", "Needs attention"],
               ["Upcoming appointments", dashboard?.metrics.upcomingAppointments ?? 0, "/appointments", "green", "Scheduled"],

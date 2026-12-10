@@ -1,6 +1,8 @@
 import io
 import json
 import sys
+from html.parser import HTMLParser
+from xml.sax.saxutils import escape as xml_escape
 
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.colors import HexColor, black, white
@@ -43,8 +45,46 @@ def escaped(value, fallback="Not specified"):
     return (text or fallback).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
 
 
+class RichTextParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"b", "strong", "i", "em", "u"}:
+            self.parts.append("<b>" if tag in {"b", "strong"} else f"<{tag if tag == 'u' else 'i'}>")
+        elif tag == "br":
+            self.parts.append("<br/>")
+        elif tag in {"p", "div", "h3", "h4", "blockquote"} and self.parts:
+            self.parts.append("<br/>")
+        elif tag == "li":
+            self.parts.append("• ")
+
+    def handle_endtag(self, tag):
+        if tag in {"b", "strong"}:
+            self.parts.append("</b>")
+        elif tag in {"i", "em"}:
+            self.parts.append("</i>")
+        elif tag == "u":
+            self.parts.append("</u>")
+        elif tag in {"p", "div", "h3", "h4", "blockquote", "li"}:
+            self.parts.append("<br/>")
+
+    def handle_data(self, data):
+        self.parts.append(xml_escape(data))
+
+
+def rich_markup(value, fallback="Not specified"):
+    text = str(value or "").strip()
+    if not text:
+        return escaped(fallback)
+    parser = RichTextParser()
+    parser.feed(text)
+    return "".join(parser.parts).strip() or escaped(fallback)
+
+
 def paragraph(c, x, y_top, width, height, value, style=body_style):
-    p = Paragraph(escaped(value), style)
+    p = Paragraph(rich_markup(value), style)
     p.wrapOn(c, width, height)
     p.drawOn(c, x, y_top - p.height)
 
@@ -130,9 +170,9 @@ def draw_first_page(c):
     c.rect(42, 450, 528, 210, fill=0, stroke=1)
     c.rect(42, 42, 528, 408, fill=0, stroke=1)
 
-    text(c, 58, 885, "Child's / resident's name", 7, True, muted)
+    text(c, 58, 885, "Resident name", 7, True, muted)
     text(c, 58, 868, resident, 9)
-    text(c, 405, 885, "Child's I.D. number", 7, True, muted)
+    text(c, 405, 885, "Resident I.D. number", 7, True, muted)
     text(c, 405, 868, resident_number, 8)
     text(c, 58, 842, "Agency / Program / Foster Parents", 7, True, muted)
     text(c, 58, 818, agency_program, 8)
@@ -212,8 +252,8 @@ def draw_second_page(c):
     c.line(55, 560, 300, 560)
     c.line(330, 560, 555, 560)
     text(c, 335, 575, worker_signature, 8)
-    text(c, 58, 548, "Name of Child Care Worker / Foster Parent (please PRINT)", 6.5, color=muted)
-    text(c, 335, 548, "Signature of Child Care Worker / Foster Parent", 6.5, color=muted)
+    text(c, 58, 548, "Name of Caregiver / Support Worker (please PRINT)", 6.5, color=muted)
+    text(c, 335, 548, "Signature of Caregiver / Support Worker", 6.5, color=muted)
     text(c, 500, 548, "Date", 6.5, color=muted)
     text(c, 58, 525, supervisor_name or "Supervisor / Director", 8)
     text(c, 335, 525, supervisor_signature, 8)

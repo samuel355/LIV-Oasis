@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getAuthorizedResidentIds } from "@/lib/access";
+import { hasRichTextContent, sanitizeRichText } from "@/lib/rich-text";
 
 export async function GET() {
   const session = await getSession();
@@ -32,8 +33,8 @@ export async function POST(request: Request) {
   const residentId = typeof body.residentId === "string" ? body.residentId : "";
   const incidentTypes = Array.isArray(body.incidentTypes) ? body.incidentTypes : [];
   const contactedParties = Array.isArray(body.contactedParties) ? body.contactedParties : [];
-  const description = `${body.descriptionTime ? `Time: ${body.descriptionTime}\n` : ""}${String(body.description || "")}`.trim();
-  if (!body.category || !description || !body.occurredAt) {
+  const description = sanitizeRichText(`${body.descriptionTime ? `Time: ${body.descriptionTime}<br/>` : ""}${String(body.description || "")}`);
+  if (!body.category || !hasRichTextContent(description) || !body.occurredAt) {
     return NextResponse.json({ error: "Category, date/time, and description are required" }, { status: 400 });
   }
   if (residentId) {
@@ -81,8 +82,8 @@ export async function PATCH(request: Request) {
   const residentId = typeof body.residentId === "string" ? body.residentId : "";
   const incidentTypes = Array.isArray(body.incidentTypes) ? body.incidentTypes : [];
   const contactedParties = Array.isArray(body.contactedParties) ? body.contactedParties : [];
-  const description = `${body.descriptionTime ? `Time: ${body.descriptionTime}\n` : ""}${String(body.description || "")}`.trim();
-  if (!body.id || !body.category || !description || !body.occurredAt) {
+  const description = sanitizeRichText(`${body.descriptionTime ? `Time: ${body.descriptionTime}<br/>` : ""}${String(body.description || "")}`);
+  if (!body.id || !body.category || !hasRichTextContent(description) || !body.occurredAt) {
     return NextResponse.json({ error: "Incident, category, date/time, and description are required" }, { status: 400 });
   }
   const current = await getPool().query<{ resident_id: string | null }>("SELECT resident_id FROM incident_reports WHERE id = $1", [body.id]);
