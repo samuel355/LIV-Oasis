@@ -3,18 +3,21 @@ import { NextResponse } from "next/server";
 import { createSession, getSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 
-async function requireSuperAdmin() {
+async function requireUserManager() {
   const session = await getSession();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (session.role !== "super_admin") {
-    return { error: NextResponse.json({ error: "Super administrator access required" }, { status: 403 }) };
+  if (!["super_admin", "institution_admin"].includes(session.role)) {
+    return { error: NextResponse.json({ error: "User management access required" }, { status: 403 }) };
   }
   return { session };
 }
 
 export async function GET() {
-  const auth = await requireSuperAdmin();
+  const auth = await requireUserManager();
   if (auth.error) return auth.error;
+  const tenantClause = auth.session.role === "institution_admin"
+    ? "WHERE EXISTS (SELECT 1 FROM institution_users iu WHERE iu.user_id = u.id AND iu.institution_id IN (SELECT institution_id FROM institution_users WHERE user_id = $1 AND status = 'active') AND iu.status = 'active')"
+    : "";
   const [users, roles] = await Promise.all([
     getPool().query(
       `SELECT u.id, u.email, u.first_name, u.last_name,
@@ -23,7 +26,9 @@ export async function GET() {
               r.name AS role
        FROM users u
        JOIN roles r ON r.id = u.role_id
-       ORDER BY u.full_name`
+       ${tenantClause}
+       ORDER BY u.full_name`,
+      auth.session.role === "institution_admin" ? [auth.session.id] : []
     ),
     getPool().query("SELECT id, name FROM roles ORDER BY name")
   ]);
@@ -31,7 +36,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireSuperAdmin();
+  const auth = await requireUserManager();
   if (auth.error) return auth.error;
   const body = (await request.json()) as {
     email?: string;
@@ -48,6 +53,9 @@ export async function POST(request: Request) {
   const fullName = [firstName, lastName].filter(Boolean).join(" ");
   if (!email || !firstName || !lastName || !body.password || !body.role) {
     return NextResponse.json({ error: "First name, last name, email, password, and role are required" }, { status: 400 });
+  }
+  if (auth.session.role === "institution_admin" && ["super_admin", "administrator"].includes(body.role)) {
+    return NextResponse.json({ error: "Institution administrators cannot create platform administrator accounts" }, { status: 403 });
   }
 
   if (body.password.length < 10) {
@@ -81,6 +89,15 @@ export async function POST(request: Request) {
        VALUES ($1, 'created', 'user', $2, $3::jsonb)`,
       [auth.session.id, user.rows[0].id, JSON.stringify({ email, role: body.role })]
     );
+    if (auth.session.role === "institution_admin") {
+      await client.query(
+        `INSERT INTO institution_users (institution_id, user_id)
+         SELECT institution_id, $1 FROM institution_users
+         WHERE user_id = $2 AND status = 'active'
+         ON CONFLICT DO NOTHING`,
+        [user.rows[0].id, auth.session.id]
+      );
+    }
     await client.query("COMMIT");
     return NextResponse.json({ id: user.rows[0].id }, { status: 201 });
   } catch (error) {
@@ -96,7 +113,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireSuperAdmin();
+  const auth = await requireUserManager();
   if (auth.error) return auth.error;
   const body = (await request.json()) as {
     action?: "reset_password" | "update" | "set_status";
@@ -111,6 +128,20 @@ export async function PATCH(request: Request) {
     status?: string;
   };
   if (!body.userId) return NextResponse.json({ error: "User is required" }, { status: 400 });
+  if (auth.session.role === "institution_admin") {
+    const membership = await getPool().query(
+      `SELECT 1 FROM institution_users target
+       WHERE target.user_id = $1 AND target.status = 'active'
+         AND target.institution_id IN (
+           SELECT institution_id FROM institution_users WHERE user_id = $2 AND status = 'active'
+         )`,
+      [body.userId, auth.session.id]
+    );
+    if (!membership.rowCount) return NextResponse.json({ error: "User is outside your institution" }, { status: 403 });
+    if (body.role && ["super_admin", "administrator"].includes(body.role)) {
+      return NextResponse.json({ error: "Institution administrators cannot assign platform administrator roles" }, { status: 403 });
+    }
+  }
 
   if (body.action === "set_status") {
     if (!["active", "inactive"].includes(body.status ?? "")) {

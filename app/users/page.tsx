@@ -6,7 +6,11 @@ import UserWorkspace from "./user-workspace";
 export default async function UsersPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== "super_admin") redirect("/");
+  if (!["super_admin", "institution_admin"].includes(session.role)) redirect("/");
+  const tenantClause = session.role === "institution_admin"
+    ? "WHERE EXISTS (SELECT 1 FROM institution_users iu WHERE iu.user_id = u.id AND iu.institution_id IN (SELECT institution_id FROM institution_users WHERE user_id = $1 AND status = 'active') AND iu.status = 'active')"
+    : "";
+  const tenantParams = session.role === "institution_admin" ? [session.id] : [];
 
   const [users, roles] = await Promise.all([
     getPool().query(
@@ -16,9 +20,15 @@ export default async function UsersPage() {
               sr.phone, sr.address
        FROM users u JOIN roles r ON r.id = u.role_id
        LEFT JOIN staff_records sr ON sr.user_id = u.id
-       ORDER BY u.full_name`
+       ${tenantClause}
+       ORDER BY u.full_name`,
+      tenantParams
     ),
-    getPool().query("SELECT name FROM roles ORDER BY name")
+    getPool().query(
+      session.role === "institution_admin"
+        ? "SELECT name FROM roles WHERE name NOT IN ('super_admin', 'administrator') ORDER BY name"
+        : "SELECT name FROM roles ORDER BY name"
+    )
   ]);
   const normalizedUsers = users.rows.map((user) => ({
     ...user,
