@@ -217,9 +217,9 @@ def draw_first_page(c):
     ]))
     paragraph(c, 55, 410, 500, 300, narrative, body_style)
     text(c, 55, 125, "Recommendations for further action:", 8, True)
-    paragraph(c, 55, 113, 500, 28, recommendations, small_style)
+    paragraph(c, 55, 113, 500, 28, recommendations or "N/A", small_style)
     text(c, 55, 75, "Recommendations for change in policy/procedures:", 8, True)
-    paragraph(c, 55, 63, 500, 28, policy_recommendations, small_style)
+    paragraph(c, 55, 63, 500, 28, policy_recommendations or "N/A", small_style)
 
 
 def draw_second_page(c):
