@@ -13,6 +13,8 @@ const allLinks = [
   ["Shift & Handover", "/staff-shifts", "arrows"],
   ["Medication (MAR)", "/medications", "pill"],
   ["Incident Reports", "/incidents", "alert"],
+  ["Behaviour Tracking", "/behaviour", "heart"],
+  ["Progress Reports", "/progress-reports", "chart"],
   ["Policies & Procedures", "/policies", "clipboard"],
   ["Payroll", "#", "briefcase"],
   ["Reports & Audit", "/reports", "chart"],
@@ -25,6 +27,8 @@ const staffLinks = [
   ["Resident Notes", "/resident-notes", "note"],
   ["Medication (MAR)", "/medications", "pill"],
   ["Incident Reports", "/incidents", "alert"],
+  ["Behaviour Tracking", "/behaviour", "heart"],
+  ["Progress Reports", "/progress-reports", "chart"],
   ["Policies & Procedures", "/policies", "clipboard"]
 ];
 

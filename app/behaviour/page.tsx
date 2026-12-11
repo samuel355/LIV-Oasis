@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getAuthorizedResidentIds } from "@/lib/access";
 import BehaviourWorkspace from "./behaviour-workspace";
@@ -13,16 +13,17 @@ export default async function BehaviourPage() {
   const [residents, records] = await Promise.all([
     getPool().query(`SELECT id, resident_number, full_name FROM residents WHERE status != 'discharged' ${residentIds ? "AND id = ANY(string_to_array($1, ',')::uuid[])" : ""} ORDER BY full_name`, params),
     getPool().query(
-      `SELECT b.id, b.observed_at, b.behaviour, b.intervention_used,
-              b.resident_response, b.outcome, r.full_name AS resident_name
-       FROM behaviour_records b JOIN residents r ON r.id = b.resident_id
+      `SELECT b.*, r.full_name AS resident_name, u.full_name AS staff_name
+      FROM behaviour_records b JOIN residents r ON r.id = b.resident_id JOIN users u ON u.id = b.recorded_by
        ${accessClause} ORDER BY b.observed_at DESC`,
       params
     )
   ]);
   const normalizedRecords = records.rows.map((record) => ({
     ...record,
-    observed_at: record.observed_at instanceof Date ? record.observed_at.toISOString() : String(record.observed_at)
+    observed_at: record.observed_at instanceof Date ? record.observed_at.toISOString() : String(record.observed_at),
+    started_at: record.started_at instanceof Date ? record.started_at.toISOString() : record.started_at,
+    ended_at: record.ended_at instanceof Date ? record.ended_at.toISOString() : record.ended_at
   }));
-  return <BehaviourWorkspace residents={residents.rows} initialRecords={normalizedRecords} />;
+  return <BehaviourWorkspace residents={residents.rows} initialRecords={normalizedRecords} canManage={(await getUserPermissions(session.id)).includes("behaviour.manage")} />;
 }

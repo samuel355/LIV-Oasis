@@ -10,9 +10,8 @@ export async function GET() {
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   if (residentIds && residentIds.length === 0) return NextResponse.json({ records: [] });
   const result = await getPool().query(
-    `SELECT b.id, b.observed_at, b.antecedent, b.behaviour, b.intervention_used,
-            b.resident_response, b.outcome, r.full_name AS resident_name
-     FROM behaviour_records b JOIN residents r ON r.id = b.resident_id
+    `SELECT b.*, r.full_name AS resident_name, u.full_name AS staff_name
+     FROM behaviour_records b JOIN residents r ON r.id = b.resident_id JOIN users u ON u.id = b.recorded_by
      ${residentIds ? "WHERE b.resident_id = ANY(string_to_array($1, ',')::uuid[])" : ""}
      ORDER BY b.observed_at DESC LIMIT 100`,
     residentIds ? [residentIds.join(",")] : []
@@ -43,5 +42,43 @@ export async function POST(request: Request) {
       body.environmentalCircumstances || "", body.staffResponse || "", body.interventionUsed || "",
       body.residentResponse || "", body.outcome || "", body.followUpRecommendations || "", session.id]
   );
+  await getPool().query(
+    `UPDATE behaviour_records SET location = $2, started_at = NULLIF($3, '')::timestamptz,
+      ended_at = NULLIF($4, '')::timestamptz, intensity = $5, description = $6,
+      interventions = $7, follow_up = $8, additional_notes = $9 WHERE id = $1`,
+    [result.rows[0].id, body.location || "", body.startedAt || "", body.endedAt || "", body.intensity || "Moderate", body.description || "", body.interventions || body.interventionUsed || "", body.followUp || body.followUpRecommendations || "", body.additionalNotes || ""]
+  );
   return NextResponse.json({ id: result.rows[0].id }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await getUserPermissions(session.id)).includes("behaviour.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const body = (await request.json()) as Record<string, string>;
+  const current = await getPool().query<{ resident_id: string }>("SELECT resident_id FROM behaviour_records WHERE id = $1", [body.id]);
+  if (!current.rows[0]) return NextResponse.json({ error: "Behaviour record not found" }, { status: 404 });
+  const ids = await getAuthorizedResidentIds(session.id, session.role);
+  if (ids && !ids.includes(current.rows[0].resident_id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  await getPool().query(
+    `UPDATE behaviour_records SET observed_at = $2::timestamptz, antecedent = $3, behaviour = $4,
+      location = $5, started_at = NULLIF($6, '')::timestamptz, ended_at = NULLIF($7, '')::timestamptz,
+      intensity = $8, description = $9, interventions = $10, outcome = $11, follow_up = $12, additional_notes = $13
+     WHERE id = $1`,
+    [body.id, body.observedAt, body.antecedent || "", body.behaviour, body.location || "", body.startedAt || "", body.endedAt || "", body.intensity || "Moderate", body.description || "", body.interventions || "", body.outcome || "", body.followUp || "", body.additionalNotes || ""]
+  );
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await getUserPermissions(session.id)).includes("behaviour.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const id = new URL(request.url).searchParams.get("id");
+  const current = await getPool().query<{ resident_id: string }>("SELECT resident_id FROM behaviour_records WHERE id = $1", [id]);
+  if (!current.rows[0]) return NextResponse.json({ error: "Behaviour record not found" }, { status: 404 });
+  const ids = await getAuthorizedResidentIds(session.id, session.role);
+  if (ids && !ids.includes(current.rows[0].resident_id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  await getPool().query("DELETE FROM behaviour_records WHERE id = $1", [id]);
+  return NextResponse.json({ ok: true });
 }
