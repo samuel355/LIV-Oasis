@@ -38,5 +38,5 @@ export default async function StaffShiftsPage() {
     ...handover,
     shift_date: handover.shift_date instanceof Date ? handover.shift_date.toISOString() : String(handover.shift_date)
   }));
-  return <StaffShiftWorkspace residents={residents.rows} staff={staff.rows} assignments={normalizedAssignments} handovers={normalizedHandovers} canAssign={["super_admin", "administrator"].includes(session.role)} canManageHandovers={permissions.includes("handovers.manage")} canExport={permissions.includes("reports.export")} />;
+  return <StaffShiftWorkspace residents={residents.rows} staff={staff.rows} assignments={normalizedAssignments} handovers={normalizedHandovers} canAssign={permissions.includes("assignments.manage")} canManageHandovers={permissions.includes("handovers.manage")} canExport={permissions.includes("reports.export")} />;
 }

@@ -6,8 +6,8 @@ import { getPool } from "@/lib/db";
 async function requirePlatformAdmin() {
   const session = await getSession();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (!["super_admin", "administrator"].includes(session.role)) {
-    return { error: NextResponse.json({ error: "Platform administrator access required" }, { status: 403 }) };
+  if (!["super_admin", "administrator", "institution_admin"].includes(session.role)) {
+    return { error: NextResponse.json({ error: "Institution administration access required" }, { status: 403 }) };
   }
   return { session };
 }
@@ -24,8 +24,10 @@ export async function GET() {
      FROM institutions i
      LEFT JOIN institution_users iu ON iu.institution_id = i.id AND iu.status = 'active'
      LEFT JOIN facilities f ON f.institution_id = i.id
+     ${auth.session.role === "institution_admin" ? "WHERE EXISTS (SELECT 1 FROM institution_users viewer_iu WHERE viewer_iu.institution_id = i.id AND viewer_iu.user_id = $1 AND viewer_iu.status = 'active')" : ""}
      GROUP BY i.id
-     ORDER BY i.name`
+     ORDER BY i.name`,
+    auth.session.role === "institution_admin" ? [auth.session.id] : []
   );
   return NextResponse.json({ institutions: result.rows });
 }
