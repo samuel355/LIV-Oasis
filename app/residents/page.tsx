@@ -11,7 +11,7 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const permissions = await getUserPermissions(session.id);
   if (residentIds && residentIds.length === 0) {
-    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canAssign={false} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
+    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canManageCarePlans={false} canAssign={false} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
   }
   const params = residentIds ? [residentIds.join(",")] : [];
   const accessClause = residentIds ? "AND r.id = ANY(string_to_array($1, ',')::uuid[])" : "";
@@ -49,6 +49,14 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
                       WHERE d.resident_id = r.id
                         AND concat_ws('', d.general_presentation, d.mood, d.physical_wellbeing,
                           d.activities, d.support_provided, d.support_outcome, d.additional_notes) <> ''), '[]') AS notes_entries
+            ,COALESCE((SELECT json_agg(json_build_object(
+                        'id', cp.id, 'title', cp.title, 'plan_type', cp.plan_type, 'status', cp.status,
+                        'effective_from', cp.effective_from, 'review_date', cp.review_date,
+                        'goals', cp.goals, 'support_strategies', cp.support_strategies,
+                        'risk_considerations', cp.risk_considerations, 'updated_at', cp.updated_at)
+                      ORDER BY CASE WHEN cp.status = 'active' THEN 0 ELSE 1 END, cp.review_date NULLS LAST, cp.updated_at DESC)
+                      FROM resident_care_plans cp
+                      WHERE cp.resident_id = r.id), '[]') AS care_plans
      FROM residents r
      LEFT JOIN facilities f ON f.id = r.facility_id
      LEFT JOIN institutions i ON i.id = f.institution_id
@@ -75,7 +83,13 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
     notes_entries: (resident.notes_entries || []).map((entry: { logged_at: string | Date }) => ({
       ...entry,
       logged_at: entry.logged_at instanceof Date ? entry.logged_at.toISOString() : String(entry.logged_at)
+    })),
+    care_plans: (resident.care_plans || []).map((plan: { effective_from: string | Date; review_date: string | Date | null; updated_at: string | Date }) => ({
+      ...plan,
+      effective_from: plan.effective_from instanceof Date ? plan.effective_from.toISOString() : String(plan.effective_from),
+      review_date: plan.review_date instanceof Date ? plan.review_date.toISOString() : plan.review_date,
+      updated_at: plan.updated_at instanceof Date ? plan.updated_at.toISOString() : String(plan.updated_at)
     }))
   }));
-  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff"].includes(session.role)} canAssign={permissions.includes("assignments.manage")} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
+  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff"].includes(session.role)} canManageCarePlans={permissions.includes("care_plans.manage")} canAssign={permissions.includes("assignments.manage")} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
 }

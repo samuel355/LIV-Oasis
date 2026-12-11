@@ -5,6 +5,7 @@ import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getStorageConfig, MAX_FILE_SIZE } from "@/lib/storage";
 import { isAllowedAttachment } from "@/lib/file-types";
+import { getAuthorizedResidentIds } from "@/lib/access";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
     fileName?: string;
     mimeType?: string;
     sizeBytes?: number;
+    category?: string;
+    expiresOn?: string;
   };
   if (!body.entityType || !body.entityId || !body.fileName || !body.mimeType || !body.sizeBytes) {
     return NextResponse.json({ error: "File metadata and record target are required" }, { status: 400 });
@@ -34,6 +37,13 @@ export async function POST(request: Request) {
     const policy = await getPool().query("SELECT id FROM policies_procedures WHERE id = $1", [body.entityId]);
     if (!policy.rowCount) return NextResponse.json({ error: "Policy not found" }, { status: 404 });
   }
+  if (body.entityType === "resident") {
+    const authorizedIds = await getAuthorizedResidentIds(session.id, session.role);
+    if (authorizedIds && !authorizedIds.includes(body.entityId)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!(await getUserPermissions(session.id)).some((permission) => ["residents.manage", "care_plans.manage"].includes(permission))) {
+      return NextResponse.json({ error: "You are not authorized to upload resident documents" }, { status: 403 });
+    }
+  }
 
   try {
     const storage = getStorageConfig();
@@ -50,11 +60,11 @@ export async function POST(request: Request) {
     const document = await getPool().query<{ id: string }>(
       `INSERT INTO documents (
         entity_type, entity_id, file_name, mime_type, size_bytes,
-        storage_provider, bucket_name, object_key, public_url, uploaded_by
-      ) VALUES ($1, $2, $3, $4, $5, 'r2', $6, $7, $8, $9)
+        storage_provider, bucket_name, object_key, public_url, uploaded_by, category, expires_on
+      ) VALUES ($1, $2, $3, $4, $5, 'r2', $6, $7, $8, $9, $10, NULLIF($11, '')::date)
       RETURNING id`,
       [body.entityType, body.entityId, body.fileName, body.mimeType, body.sizeBytes,
-        storage.bucket, objectKey, publicUrl, session.id]
+        storage.bucket, objectKey, publicUrl, session.id, body.category || "supporting_record", body.expiresOn || ""]
     );
     return NextResponse.json({ documentId: document.rows[0].id, uploadUrl, objectKey });
   } catch (error) {

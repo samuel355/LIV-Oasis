@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 
   const result = await getPool().query(
-    `SELECT id, file_name, mime_type, size_bytes, uploaded_at
+    `SELECT id, file_name, mime_type, size_bytes, category, expires_on, uploaded_at
      FROM documents
      WHERE entity_type = $1 AND entity_id = $2 AND status = 'uploaded'
      ORDER BY uploaded_at DESC NULLS LAST, created_at DESC`,
