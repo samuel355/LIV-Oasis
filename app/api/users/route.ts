@@ -6,7 +6,7 @@ import { getPool } from "@/lib/db";
 async function requireUserManager() {
   const session = await getSession();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (!["super_admin", "institution_admin"].includes(session.role)) {
+  if (!["super_admin", "administrator", "institution_admin"].includes(session.role)) {
     return { error: NextResponse.json({ error: "User management access required" }, { status: 403 }) };
   }
   return { session };

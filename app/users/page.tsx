@@ -6,7 +6,7 @@ import UserWorkspace from "./user-workspace";
 export default async function UsersPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (!["super_admin", "institution_admin"].includes(session.role)) redirect("/");
+  if (!["super_admin", "administrator", "institution_admin"].includes(session.role)) redirect("/");
   const tenantClause = session.role === "institution_admin"
     ? "WHERE EXISTS (SELECT 1 FROM institution_users iu WHERE iu.user_id = u.id AND iu.institution_id IN (SELECT institution_id FROM institution_users WHERE user_id = $1 AND status = 'active') AND iu.status = 'active')"
     : "";
