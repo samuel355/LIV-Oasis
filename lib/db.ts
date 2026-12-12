@@ -11,8 +11,15 @@ function createPool() {
     throw new Error("DATABASE_URL is not configured");
   }
 
+  const databaseUrl = new URL(connectionString);
+  const isSupabasePooler = databaseUrl.hostname.endsWith(".pooler.supabase.com");
+  if (isSupabasePooler && databaseUrl.port === "5432" && process.env.DATABASE_POOL_MODE !== "session") {
+    databaseUrl.port = process.env.DATABASE_POOL_PORT ?? "6543";
+  }
+  databaseUrl.searchParams.delete("sslmode");
+
   return new Pool({
-    connectionString: connectionString.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, ""),
+    connectionString: databaseUrl.toString(),
     ssl: process.env.SSL === "false" ? false : { rejectUnauthorized: false },
     options: "-c search_path=alberta,public",
     connectionTimeoutMillis: Number(process.env.CONNECTION_TIMEOUT ?? 10) * 1000,
