@@ -21,10 +21,6 @@ function createPool() {
 }
 
 export function getPool() {
-  if (process.env.NODE_ENV === "production") {
-    return createPool();
-  }
-
   global.oasisPool ??= createPool();
   return global.oasisPool;
 }
