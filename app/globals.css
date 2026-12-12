@@ -358,6 +358,20 @@ h3 { font-size: 16px; margin-top: 5px; }
 .policy-card-trigger:hover { background: var(--teal-soft); }
 .policy-card.is-open { border-color: #9debf1; box-shadow: 0 12px 30px rgba(0, 76, 84, .1); }
 .policy-preview-fallback { min-height: 180px; display: grid; place-items: center; gap: 1rem; padding: 2rem; text-align: center; }
+.app-loading-screen { min-height: 100vh; display: grid; place-items: center; padding: 2rem; background: var(--canvas); }
+.loading-state { display: grid; justify-items: center; gap: 13px; color: var(--teal-deep); font-size: 11px; font-weight: 700; letter-spacing: .2px; }
+.loading-mark { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 4px; width: 48px; height: 38px; padding-bottom: 5px; }
+.loading-mark::before { content: ""; position: absolute; inset: 0 2px 3px; border: 2px solid #bceff4; border-top-color: var(--teal); border-radius: 50%; animation: loading-spin 1.15s linear infinite; }
+.loading-mark i { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: loading-bounce .9s ease-in-out infinite; }
+.loading-mark i:nth-child(2) { animation-delay: .12s; }
+.loading-mark i:nth-child(3) { animation-delay: .24s; }
+.loading-state-compact { gap: 8px; font-size: 10px; }
+.loading-state-compact .loading-mark { transform: scale(.78); transform-origin: center bottom; margin-bottom: -5px; }
+.policy-file-preview-wrap { position: relative; min-height: 68vh; }
+.policy-file-preview-loading { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; border: 1px solid #d5e5e9; border-radius: 12px; background: #f8fcfc; }
+.policy-file-preview.is-loading { opacity: 0; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@keyframes loading-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .58; } 30% { transform: translateY(-7px); opacity: 1; } }
 .calendar-controls { display: flex; gap: .5rem; }
 .calendar-controls .active { background: #e5fbfe; color: var(--teal-deep); }
 .mar-day-view .mar-grid { grid-template-columns: minmax(0, 1fr); }

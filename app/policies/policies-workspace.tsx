@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import LoadingState from "@/app/components/loading-state";
 
 type PolicyFile = { id: string; file_name: string; mime_type: string; size_bytes: number };
 type Policy = {
@@ -27,6 +28,7 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
   const router = useRouter();
   const [openId, setOpenId] = useState("");
   const [preview, setPreview] = useState<PolicyFile | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Policy | null>(null);
   const [saving, setSaving] = useState(false);
@@ -102,7 +104,7 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
                     <div className="panel-heading"><div><span className="eyebrow">Supporting files</span><h3>Resources</h3></div></div>
                     {policy.files.length ? policy.files.map((file) => <div className="policy-file" key={file.id}>
                       <span className="policy-file-icon">▤</span><span><strong>{file.file_name}</strong><small>{file.mime_type} · {formatSize(file.size_bytes)}</small></span>
-                      <span className="policy-file-actions"><button className="policy-action" type="button" onClick={() => setPreview(file)}><span className="policy-action-icon">PDF</span>Read</button><a className="policy-action" href={`/api/files/${file.id}`}><span className="policy-action-icon">↓</span>Download</a>{canManage && <button className="policy-action policy-action-danger" type="button" onClick={() => void deleteFile(file.id)}><span className="policy-action-icon">×</span>Delete</button>}</span>
+                      <span className="policy-file-actions"><button className="policy-action" type="button" onClick={() => { setPreviewLoading(true); setPreview(file); }}><span className="policy-action-icon">PDF</span>Read</button><a className="policy-action" href={`/api/files/${file.id}`}><span className="policy-action-icon">↓</span>Download</a>{canManage && <button className="policy-action policy-action-danger" type="button" onClick={() => void deleteFile(file.id)}><span className="policy-action-icon">×</span>Delete</button>}</span>
                     </div>) : <p className="muted-copy">No supporting files have been added yet.</p>}
                     {canManage && <div className="policy-admin-actions"><label className="file-upload-button">+ Add PDF<input type="file" accept=".pdf,application/pdf" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadFile(policy.id, file); event.currentTarget.value = ""; }} /></label><button className="text-button" type="button" onClick={() => { setEditing(policy); setShowForm(true); }}>Edit section</button><button className="text-button danger-text" type="button" onClick={() => void deletePolicy(policy.id)}>Delete section</button></div>}
                   </div>
@@ -123,9 +125,9 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
           </div>{error && <div className="form-error">{error}</div>}<div className="form-actions"><button type="button" className="subtle-button" onClick={() => setShowForm(false)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving..." : "Create topic"}</button></div></form>
         </section>
       </div>}
-      {preview && <div className="resident-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreview(null); }}>
-        <section className="resident-assignment-modal policy-preview-modal" role="dialog" aria-modal="true"><div className="resident-modal-head"><div><span className="eyebrow">File reader</span><h3>{preview.file_name}</h3></div><button className="icon-close" type="button" onClick={() => setPreview(null)}>×</button></div>
-          {preview.mime_type === "application/pdf" || preview.mime_type === "text/plain" || preview.mime_type === "text/markdown" ? <iframe className="policy-file-preview" title={preview.file_name} src={`/api/files/${preview.id}?preview=1`} /> : <div className="policy-preview-fallback"><p>This Word document is ready to download. It will not open in a new tab.</p><a className="primary-button" href={`/api/files/${preview.id}`}>Download file</a></div>}
+      {preview && <div className="resident-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setPreview(null); setPreviewLoading(false); } }}>
+        <section className="resident-assignment-modal policy-preview-modal" role="dialog" aria-modal="true"><div className="resident-modal-head"><div><span className="eyebrow">File reader</span><h3>{preview.file_name}</h3></div><button className="icon-close" type="button" onClick={() => { setPreview(null); setPreviewLoading(false); }}>×</button></div>
+          {preview.mime_type === "application/pdf" || preview.mime_type === "text/plain" || preview.mime_type === "text/markdown" ? <div className="policy-file-preview-wrap">{previewLoading && <div className="policy-file-preview-loading"><LoadingState label="Loading document" compact /></div>}<iframe className={`policy-file-preview${previewLoading ? " is-loading" : ""}`} title={preview.file_name} src={`/api/files/${preview.id}?preview=1`} onLoad={() => setPreviewLoading(false)} /></div> : <div className="policy-preview-fallback"><p>This Word document is ready to download. It will not open in a new tab.</p><a className="primary-button" href={`/api/files/${preview.id}`}>Download file</a></div>}
         </section>
       </div>}
     </main>

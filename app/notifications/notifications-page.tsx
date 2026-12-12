@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDateTime } from "@/lib/date-format";
+import LoadingState from "@/app/components/loading-state";
 
 type Notification = {
   id: string;
@@ -66,7 +67,7 @@ export default function NotificationsPage() {
           {unread > 0 && <button className="secondary-button" type="button" onClick={() => void markRead()}>Mark all read</button>}
         </div>
         <div className="panel notifications-page-list">
-          {error ? <div className="notification-empty">{error}</div> : loading ? <div className="notification-empty">Loading notifications...</div> : items.length === 0 ? <div className="notification-empty">No notifications yet.</div> : items.map((item) => (
+          {error ? <div className="notification-empty">{error}</div> : loading ? <div className="notification-empty"><LoadingState label="Loading notifications" compact /></div> : items.length === 0 ? <div className="notification-empty">No notifications yet.</div> : items.map((item) => (
             <button type="button" className={`notification-item ${item.read_at ? "" : "unread"}`} key={item.id} onClick={() => void markRead(item.id)}>
               <span className="notification-dot" />
               <span><strong>{item.title}</strong><small>{item.body}</small><em>{formatDateTime(item.created_at)}</em></span>
