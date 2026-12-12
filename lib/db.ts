@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool, type QueryConfigValues, type QueryResult, type QueryResultRow } from "pg";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -18,18 +18,47 @@ function createPool() {
   }
   databaseUrl.searchParams.delete("sslmode");
 
-  return new Pool({
+  const pool = new Pool({
     connectionString: databaseUrl.toString(),
     ssl: process.env.SSL === "false" ? false : { rejectUnauthorized: false },
     options: "-c search_path=alberta,public",
     connectionTimeoutMillis: Number(process.env.CONNECTION_TIMEOUT ?? 10) * 1000,
-    max: 5
+    idleTimeoutMillis: 10000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
+    max: Number(process.env.DB_POOL_MAX ?? 3)
   });
+  pool.on("error", (error) => {
+    console.error("Database pool connection error", error);
+  });
+  return pool;
 }
 
 export function getPool() {
   global.oasisPool ??= createPool();
   return global.oasisPool;
+}
+
+function isTransientDatabaseError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error && typeof error.code === "string" ? error.code : "";
+  const message = "message" in error && typeof error.message === "string" ? error.message : "";
+  return ["ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", "EPIPE"].includes(code)
+    || (code === "XX000" && message.includes("max clients reached"));
+}
+
+export async function query<T extends QueryResultRow>(
+  text: string,
+  values: QueryConfigValues<unknown[]> = []
+): Promise<QueryResult<T>> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await getPool().query<T>(text, values);
+    } catch (error) {
+      if (attempt >= 2 || !isTransientDatabaseError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+    }
+  }
 }
 
 export async function getDatabaseSnapshot() {

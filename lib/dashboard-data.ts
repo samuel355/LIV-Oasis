@@ -1,5 +1,5 @@
 import { getAuthorizedResidentIds } from "@/lib/access";
-import { getPool } from "@/lib/db";
+import { query } from "@/lib/db";
 import type { SessionUser } from "@/lib/auth";
 
 export type DashboardData = {
@@ -26,7 +26,6 @@ function scopeClause(residentIds: string[] | null, column = "resident_id") {
 }
 
 export async function getDashboardData(session: SessionUser): Promise<DashboardData> {
-  const pool = getPool();
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const params = residentIds ? [residentIds] : [];
   const residentScope = scopeClause(residentIds);
@@ -43,13 +42,13 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
     activity,
     openWork
   ] = await Promise.all([
-    pool.query<{ residents: string; away: string }>(
+    query<{ residents: string; away: string }>(
       `SELECT count(*) FILTER (WHERE status != 'discharged')::text AS residents,
               count(*) FILTER (WHERE status = 'away')::text AS away
        FROM residents WHERE ${residentScope}`,
       params
     ),
-    pool.query<{ active: string; on_duty: string }>(
+    query<{ active: string; on_duty: string }>(
       `SELECT
          (SELECT count(*) FROM users u JOIN roles r ON r.id = u.role_id
           WHERE u.status = 'active' AND r.name NOT IN ('read_only'))::text AS active,
@@ -57,35 +56,35 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
           WHERE entry_date = current_date AND ${scopeClause(residentIds)})::text AS on_duty`,
       params
     ),
-    pool.query<{ completed: string; pending: string }>(
+    query<{ completed: string; pending: string }>(
       `SELECT count(*) FILTER (WHERE status = 'submitted')::text AS completed,
               count(*) FILTER (WHERE status = 'draft')::text AS pending
        FROM daily_care_logs
        WHERE entry_date = current_date AND ${residentScope}`,
       params
     ),
-    pool.query<{ total: string }>(
+    query<{ total: string }>(
       `SELECT count(*)::text AS total FROM medication_administration
        WHERE scheduled_time::date = current_date AND ${residentScope}`,
       params
     ),
-    pool.query<{ total: string }>(
+    query<{ total: string }>(
       `SELECT count(*)::text AS total FROM incident_reports
        WHERE status IN ('submitted', 'under_review', 'follow_up_required')
          AND ${residentScope}`,
       params
     ),
-    pool.query<{ total: string }>(
+    query<{ total: string }>(
       `SELECT count(*)::text AS total FROM appointments
        WHERE appointment_at >= now() AND status = 'scheduled' AND ${residentScope}`,
       params
     ),
-    pool.query<{ total: string }>(
+    query<{ total: string }>(
       `SELECT count(*)::text AS total FROM maintenance_requests
        WHERE status IN ('open', 'in_progress')`,
       []
     ),
-    pool.query<{ day: string; completed: string; total: string }>(
+    query<{ day: string; completed: string; total: string }>(
       `SELECT dates.day::date::text AS day,
               count(l.id) FILTER (WHERE l.status = 'submitted')::text AS completed,
               count(l.id)::text AS total
@@ -95,7 +94,7 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
        GROUP BY dates.day ORDER BY dates.day`,
       params
     ),
-    pool.query<{ type: string; title: string; detail: string; created_at: string }>(
+    query<{ type: string; title: string; detail: string; created_at: string }>(
       `SELECT * FROM (
          SELECT 'Care log' AS type,
                 r.full_name || ' documented by ' || u.full_name AS title,
@@ -120,7 +119,7 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
        ORDER BY created_at DESC LIMIT 6`,
       params
     ),
-    pool.query<{ type: string; title: string; href: string }>(
+    query<{ type: string; title: string; href: string }>(
       `SELECT * FROM (
          SELECT 'Incident' AS type, 'Incident follow-up required' AS title, '/incidents' AS href, i.created_at
          FROM incident_reports i
