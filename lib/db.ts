@@ -13,6 +13,17 @@ function isTransientDatabaseError(error: unknown) {
     || (code === "XX000" && message.includes("max clients reached"));
 }
 
+async function withDatabaseRetry<T>(operation: () => Promise<T>) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (attempt >= 2 || !isTransientDatabaseError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+    }
+  }
+}
+
 function createPool() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -53,6 +64,9 @@ function createPool() {
       });
     }
   });
+  const originalQuery = pool.query.bind(pool);
+  pool.query = (async (text: string, values: QueryConfigValues<unknown[]> = []) =>
+    withDatabaseRetry(() => originalQuery(text, values))) as Pool["query"];
   return pool;
 }
 
@@ -65,14 +79,7 @@ export async function query<T extends QueryResultRow>(
   text: string,
   values: QueryConfigValues<unknown[]> = []
 ): Promise<QueryResult<T>> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await getPool().query<T>(text, values);
-    } catch (error) {
-      if (attempt >= 2 || !isTransientDatabaseError(error)) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
-    }
-  }
+  return withDatabaseRetry(() => getPool().query<T>(text, values));
 }
 
 export async function getDatabaseSnapshot() {
