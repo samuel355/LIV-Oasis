@@ -25,11 +25,17 @@ function createPool() {
     databaseUrl.port = process.env.DATABASE_POOL_PORT ?? "6543";
   }
   databaseUrl.searchParams.delete("sslmode");
+  const databaseSchema = process.env.DATABASE_SCHEMA ?? databaseUrl.searchParams.get("schema") ?? "alberta";
+  if (!/^[A-Za-z_][A-Za-z0-9_$]*$/.test(databaseSchema)) {
+    throw new Error("DATABASE_SCHEMA must be a valid PostgreSQL schema name");
+  }
+  databaseUrl.searchParams.delete("schema");
+  if (isSupabasePooler) databaseUrl.searchParams.set("uselibpqcompat", "true");
 
   const pool = new Pool({
     connectionString: databaseUrl.toString(),
     ssl: process.env.SSL === "false" ? false : { rejectUnauthorized: false },
-    options: "-c search_path=alberta,public",
+    options: `-c search_path=${databaseSchema},public`,
     connectionTimeoutMillis: Number(process.env.CONNECTION_TIMEOUT ?? 10) * 1000,
     idleTimeoutMillis: 10000,
     maxLifetimeSeconds: 30,
@@ -71,15 +77,16 @@ export async function query<T extends QueryResultRow>(
 
 export async function getDatabaseSnapshot() {
   const pool = getPool();
+  const schema = process.env.DATABASE_SCHEMA ?? "alberta";
   const result = await pool.query<{
     table_name: string;
     row_count: string;
   }>(`
     SELECT relname AS table_name, n_live_tup::text AS row_count
     FROM pg_stat_user_tables
-    WHERE schemaname = 'alberta'
+    WHERE schemaname = $1
     ORDER BY table_name
-  `);
+  `, [schema]);
 
   const counts = Object.fromEntries(
     result.rows.map((row) => [row.table_name, Number(row.row_count)])
