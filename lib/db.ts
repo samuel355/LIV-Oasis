@@ -5,6 +5,14 @@ declare global {
   var oasisPool: Pool | undefined;
 }
 
+function isTransientDatabaseError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error && typeof error.code === "string" ? error.code : "";
+  const message = "message" in error && typeof error.message === "string" ? error.message : "";
+  return ["ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", "EPIPE"].includes(code)
+    || (code === "XX000" && message.includes("max clients reached"));
+}
+
 function createPool() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -24,12 +32,20 @@ function createPool() {
     options: "-c search_path=alberta,public",
     connectionTimeoutMillis: Number(process.env.CONNECTION_TIMEOUT ?? 10) * 1000,
     idleTimeoutMillis: 10000,
+    maxLifetimeSeconds: 30,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
     max: Number(process.env.DB_POOL_MAX ?? 3)
   });
   pool.on("error", (error) => {
-    console.error("Database pool connection error", error);
+    if (!isTransientDatabaseError(error)) {
+      const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+      const message = error && typeof error === "object" && "message" in error ? error.message : String(error);
+      console.error("Database pool connection error", {
+        code,
+        message
+      });
+    }
   });
   return pool;
 }
@@ -37,14 +53,6 @@ function createPool() {
 export function getPool() {
   global.oasisPool ??= createPool();
   return global.oasisPool;
-}
-
-function isTransientDatabaseError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const code = "code" in error && typeof error.code === "string" ? error.code : "";
-  const message = "message" in error && typeof error.message === "string" ? error.message : "";
-  return ["ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", "EPIPE"].includes(code)
-    || (code === "XX000" && message.includes("max clients reached"));
 }
 
 export async function query<T extends QueryResultRow>(
