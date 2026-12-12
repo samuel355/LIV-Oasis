@@ -25,7 +25,7 @@ function formatSize(value: number) {
 
 export default function PoliciesWorkspace({ initialPolicies, canManage }: { initialPolicies: Policy[]; canManage: boolean }) {
   const router = useRouter();
-  const [openId, setOpenId] = useState(initialPolicies[0]?.id ?? "");
+  const [openId, setOpenId] = useState("");
   const [preview, setPreview] = useState<PolicyFile | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Policy | null>(null);
@@ -102,9 +102,7 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
                     <div className="panel-heading"><div><span className="eyebrow">Supporting files</span><h3>Resources</h3></div></div>
                     {policy.files.length ? policy.files.map((file) => <div className="policy-file" key={file.id}>
                       <span className="policy-file-icon">▤</span><span><strong>{file.file_name}</strong><small>{file.mime_type} · {formatSize(file.size_bytes)}</small></span>
-                      <button className="subtle-button" type="button" onClick={() => setPreview(file)}>Read</button>
-                      <a className="text-button" href={`/api/files/${file.id}`}>Download</a>
-                      {canManage && <button className="text-button danger-text" type="button" onClick={() => void deleteFile(file.id)}>Delete</button>}
+                      <span className="policy-file-actions"><button className="policy-action" type="button" onClick={() => setPreview(file)}><span className="policy-action-icon">PDF</span>Read</button><a className="policy-action" href={`/api/files/${file.id}`}><span className="policy-action-icon">↓</span>Download</a>{canManage && <button className="policy-action policy-action-danger" type="button" onClick={() => void deleteFile(file.id)}><span className="policy-action-icon">×</span>Delete</button>}</span>
                     </div>) : <p className="muted-copy">No supporting files have been added yet.</p>}
                     {canManage && <div className="policy-admin-actions"><label className="file-upload-button">+ Add PDF<input type="file" accept=".pdf,application/pdf" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadFile(policy.id, file); event.currentTarget.value = ""; }} /></label><button className="text-button" type="button" onClick={() => { setEditing(policy); setShowForm(true); }}>Edit section</button><button className="text-button danger-text" type="button" onClick={() => void deletePolicy(policy.id)}>Delete section</button></div>}
                   </div>

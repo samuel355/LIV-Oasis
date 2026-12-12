@@ -331,7 +331,7 @@ h3 { font-size: 16px; margin-top: 5px; }
 .policy-card { background: #fff; border: 1px solid #d5e5e9; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 76, 84, .06); }
 .policy-card-trigger { width: 100%; display: flex; justify-content: space-between; gap: 1rem; text-align: left; padding: 1.2rem 1.35rem; background: transparent; border: 0; color: inherit; cursor: pointer; }
 .policy-card-trigger > span { display: grid; gap: .3rem; }
-.policy-card-trigger strong { font: 700 1.2rem Georgia, serif; color: var(--teal-deep); }
+.policy-card-trigger strong { font: 700 1.08rem "Montserrat", ui-sans-serif, system-ui, sans-serif; color: var(--teal-deep); letter-spacing: -.15px; }
 .policy-card-trigger small { color: #58727a; }
 .policy-card-trigger b { font-size: 1.5rem; color: #e29578; }
 .policy-card-body { border-top: 1px solid #e6eff1; padding: 1.25rem 1.35rem 1.4rem; display: grid; gap: 1.35rem; }
@@ -347,6 +347,12 @@ h3 { font-size: 16px; margin-top: 5px; }
 .file-upload-button input { display: none; }
 .policy-preview-modal { width: min(900px, calc(100vw - 2rem)); }
 .policy-file-preview { width: 100%; height: 68vh; border: 1px solid #d5e5e9; border-radius: 12px; }
+.policy-file-actions { display: inline-flex; align-items: center; gap: .45rem; justify-content: flex-end; }
+.policy-action { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid #cfe7eb; border-radius: 8px; padding: .42rem .58rem; background: #f7fdfe; color: var(--teal-deep); font-size: .68rem; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.policy-action:hover { border-color: var(--teal); background: var(--teal-soft); }
+.policy-action-icon { display: inline-grid; min-width: 1.35rem; height: 1.15rem; place-items: center; border-radius: 4px; background: var(--teal); color: var(--navy-deep); font-size: .48rem; font-weight: 800; letter-spacing: .02em; }
+.policy-action-danger { border-color: #f0d2cf; background: #fffafa; color: #a44a4a; }
+.policy-action-danger:hover { border-color: #e4aaa3; background: #fff0ee; }
 .policy-admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #edf3f4; }
 .policy-admin-actions .file-upload-button { margin-top: 0; }
 .policy-card-trigger:hover { background: var(--teal-soft); }
@@ -427,7 +433,7 @@ h3 { font-size: 16px; margin-top: 5px; }
 .institution-card-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; color: var(--muted); font-size: 11px; }
 .institution-card-meta span { padding: .35rem .5rem; border-radius: 6px; background: #f5f9f9; }
 @media (max-width: 900px) { .mar-layout { grid-template-columns: 1fr; } }
-@media (max-width: 620px) { .mar-day { min-height: 72px; padding: .45rem; }.mar-day span { display: none; }.policy-file { grid-template-columns: 2rem 1fr; }.policy-file button, .policy-file a { grid-column: 2; justify-self: start; } }
+@media (max-width: 620px) { .mar-day { min-height: 72px; padding: .45rem; }.mar-day span { display: none; }.policy-file { grid-template-columns: 2rem 1fr; }.policy-file-actions { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }.policy-file button, .policy-file a { justify-self: start; } }
 
 .mar-calendar { padding: 0; overflow: hidden; border: 1px solid #dfeaec; box-shadow: 0 16px 40px rgba(0, 76, 84, .08); }
 .mar-weekdays { padding: 1rem 1rem .7rem; background: #f7fbfb; border-bottom: 1px solid #e4eef0; }
