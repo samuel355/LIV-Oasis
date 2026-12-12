@@ -34,6 +34,9 @@ export async function POST(request: Request) {
   if (body.entityType === "policy") {
     const permissions = await getUserPermissions(session.id);
     if (!permissions.includes("policies.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (body.mimeType !== "application/pdf" || !body.fileName.toLowerCase().endsWith(".pdf")) {
+      return NextResponse.json({ error: "Policy resources must be PDF files" }, { status: 415 });
+    }
     const policy = await getPool().query("SELECT id FROM policies_procedures WHERE id = $1", [body.entityId]);
     if (!policy.rowCount) return NextResponse.json({ error: "Policy not found" }, { status: 404 });
   }

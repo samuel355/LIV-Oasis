@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { getStorageConfig } from "@/lib/storage";
 
 export async function GET() {
   const session = await getSession();
@@ -45,4 +47,47 @@ export async function POST(request: Request) {
       body.content.trim(), body.displayOrder || "", session.id]
   );
   return NextResponse.json({ id: result.rows[0].id }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await getUserPermissions(session.id)).includes("policies.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const body = (await request.json()) as Record<string, string>;
+  if (!body.id || !body.title?.trim() || !body.content?.trim()) return NextResponse.json({ error: "Policy, title, and content are required" }, { status: 400 });
+  const result = await getPool().query(
+    `UPDATE policies_procedures
+     SET title = $2, category = $3, summary = $4, content = $5,
+         is_published = $6, display_order = COALESCE(NULLIF($7, '')::integer, 0), updated_at = now()
+     WHERE id = $1 RETURNING id`,
+    [body.id, body.title.trim(), body.category?.trim() || "General", body.summary?.trim() || "", body.content.trim(), body.isPublished !== "false", body.displayOrder || ""]
+  );
+  if (!result.rowCount) return NextResponse.json({ error: "Policy not found" }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await getUserPermissions(session.id)).includes("policies.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Policy is required" }, { status: 400 });
+  const documents = await getPool().query<{ bucket_name: string; object_key: string }>(
+    "SELECT bucket_name, object_key FROM documents WHERE entity_type = 'policy' AND entity_id = $1 AND status = 'uploaded'",
+    [id]
+  );
+  const policy = await getPool().query("SELECT id FROM policies_procedures WHERE id = $1", [id]);
+  if (!policy.rowCount) return NextResponse.json({ error: "Policy not found" }, { status: 404 });
+  try {
+    const storage = getStorageConfig();
+    for (const document of documents.rows) {
+      await storage.client.send(new DeleteObjectCommand({ Bucket: document.bucket_name, Key: document.object_key }));
+    }
+  } catch (error) {
+    console.error("Policy resource deletion failed", error);
+    return NextResponse.json({ error: "Attached policy PDFs could not be deleted" }, { status: 503 });
+  }
+  await getPool().query("DELETE FROM documents WHERE entity_type = 'policy' AND entity_id = $1", [id]);
+  await getPool().query("DELETE FROM policies_procedures WHERE id = $1", [id]);
+  return NextResponse.json({ ok: true });
 }

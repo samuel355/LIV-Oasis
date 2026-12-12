@@ -5,9 +5,17 @@ import { useRouter } from "next/navigation";
 
 type PolicyFile = { id: string; file_name: string; mime_type: string; size_bytes: number };
 type Policy = {
-  id: string; title: string; category: string; summary: string | null; content: string;
+  id: string; title: string; category: string; summary: string | null; content: string; display_order?: number;
   is_published: boolean; files: PolicyFile[];
 };
+
+const POLICY_HEADINGS = [
+  "Client Rights, Saferty and Service Delivery",
+  "Human Resources and Volunteers",
+  "OLHS Operations, Finance and Governance",
+  "Privacy, Confidentiality, Recordkeeping",
+  "Workplace Health, Safety and Risk Management"
+];
 
 function formatSize(value: number) {
   if (!value) return "";
@@ -20,18 +28,33 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
   const [openId, setOpenId] = useState(initialPolicies[0]?.id ?? "");
   const [preview, setPreview] = useState<PolicyFile | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Policy | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  async function deletePolicy(id: string) {
+    if (!window.confirm("Delete this policy heading and all attached PDF records?")) return;
+    const response = await fetch(`/api/policies?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) { const result = await response.json() as { error?: string }; setError(result.error ?? "Unable to delete policy"); return; }
+    router.refresh();
+  }
+
+  async function deleteFile(id: string) {
+    if (!window.confirm("Delete this PDF document?")) return;
+    const response = await fetch(`/api/files/${id}`, { method: "DELETE" });
+    if (!response.ok) { const result = await response.json() as { error?: string }; setError(result.error ?? "Unable to delete document"); return; }
+    router.refresh();
+  }
 
   async function createPolicy(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError("");
     const response = await fetch("/api/policies", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget).entries()))
+      method: editing ? "PATCH" : "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify(editing ? { ...Object.fromEntries(new FormData(event.currentTarget).entries()), id: editing.id } : Object.fromEntries(new FormData(event.currentTarget).entries()))
     });
     const result = await response.json() as { error?: string };
     if (!response.ok) setError(result.error ?? "Unable to create policy");
-    else { setShowForm(false); router.refresh(); }
+    else { setShowForm(false); setEditing(null); router.refresh(); }
     setSaving(false);
   }
 
@@ -60,15 +83,17 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
           {canManage ? <button className="primary-button" onClick={() => setShowForm(true)}>+ Add policy</button> : <a className="text-button" href="/">← Back to overview</a>}
         </header>
         <div className="page-body">
-          <div className="heading-row"><div><span className="eyebrow">Guidance library</span><h2>Find the answer you need</h2></div><span className="status-pill ok">{initialPolicies.length} published topics</span></div>
-          <p className="page-intro">Read operational guidance, FAQs, and procedures without leaving the application.</p>
+          <div className="heading-row"><div><span className="eyebrow">Guidance library</span><h2>Policies &amp; procedures</h2></div><span className="status-pill ok">{POLICY_HEADINGS.length} policy sections</span></div>
+          <p className="page-intro">Select a heading to browse its PDF procedures. Staff can read or download; administrators can manage the library.</p>
           {error && <div className="form-error">{error}</div>}
           <section className="policy-list">
-            {initialPolicies.map((policy) => {
+            {POLICY_HEADINGS.map((heading) => {
+              const policy = initialPolicies.find((item) => item.title === heading) ?? initialPolicies.find((item) => item.category === heading);
+              if (!policy) return <article className="policy-card" key={heading}><div className="policy-card-trigger"><span><span className="eyebrow">Policy section</span><strong>{heading}</strong><small>No documents have been added to this section yet.</small></span></div></article>;
               const open = openId === policy.id;
               return <article className={`policy-card ${open ? "is-open" : ""}`} key={policy.id}>
                 <button className="policy-card-trigger" type="button" onClick={() => setOpenId(open ? "" : policy.id)} aria-expanded={open}>
-                  <span><span className="eyebrow">{policy.category}</span><strong>{policy.title}</strong><small>{policy.summary || "Open this topic for details and supporting files."}</small></span>
+                  <span><span className="eyebrow">Policy section</span><strong>{policy.title}</strong><small>{policy.summary || "Open this heading to view its PDF procedures."}</small></span>
                   <b>{open ? "−" : "+"}</b>
                 </button>
                 {open && <div className="policy-card-body">
@@ -79,8 +104,9 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
                       <span className="policy-file-icon">▤</span><span><strong>{file.file_name}</strong><small>{file.mime_type} · {formatSize(file.size_bytes)}</small></span>
                       <button className="subtle-button" type="button" onClick={() => setPreview(file)}>Read</button>
                       <a className="text-button" href={`/api/files/${file.id}`}>Download</a>
+                      {canManage && <button className="text-button danger-text" type="button" onClick={() => void deleteFile(file.id)}>Delete</button>}
                     </div>) : <p className="muted-copy">No supporting files have been added yet.</p>}
-                    {canManage && <label className="file-upload-button">+ Add file<input type="file" accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadFile(policy.id, file); event.currentTarget.value = ""; }} /></label>}
+                    {canManage && <div className="policy-admin-actions"><label className="file-upload-button">+ Add PDF<input type="file" accept=".pdf,application/pdf" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadFile(policy.id, file); event.currentTarget.value = ""; }} /></label><button className="text-button" type="button" onClick={() => { setEditing(policy); setShowForm(true); }}>Edit section</button><button className="text-button danger-text" type="button" onClick={() => void deletePolicy(policy.id)}>Delete section</button></div>}
                   </div>
                 </div>}
               </article>;
@@ -90,12 +116,12 @@ export default function PoliciesWorkspace({ initialPolicies, canManage }: { init
       </section>
       {showForm && <div className="resident-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}>
         <section className="resident-assignment-modal add-resident-modal" role="dialog" aria-modal="true">
-          <div className="resident-modal-head"><div><span className="eyebrow">Knowledge centre</span><h3>Add policy or FAQ</h3></div><button className="icon-close" type="button" onClick={() => setShowForm(false)}>×</button></div>
+          <div className="resident-modal-head"><div><span className="eyebrow">Knowledge centre</span><h3>{editing ? "Edit policy section" : "Add policy section"}</h3></div><button className="icon-close" type="button" onClick={() => { setShowForm(false); setEditing(null); }}>×</button></div>
           <form className="resident-form" onSubmit={createPolicy}><div className="form-grid">
-            <label>Topic title<input name="title" required placeholder="e.g. Medication refusal procedure" /></label>
-            <label>Category<input name="category" defaultValue="General" /></label>
-            <label className="full-span">Short summary<input name="summary" placeholder="One sentence shown before the topic is opened" /></label>
-            <label className="full-span">Content<textarea name="content" rows={10} required placeholder="Write the policy, procedure, or FAQ answer here. Separate paragraphs with a blank line." /></label>
+            <label>Section title<input name="title" required defaultValue={editing?.title ?? ""} placeholder="e.g. Client Rights, Saferty and Service Delivery" /></label>
+            <label>Section heading<select name="category" defaultValue={editing?.category ?? POLICY_HEADINGS[0]}>{POLICY_HEADINGS.map((heading) => <option key={heading}>{heading}</option>)}</select></label>
+            <label className="full-span">Short summary<input name="summary" defaultValue={editing?.summary ?? ""} placeholder="Describe this policy section" /></label>
+            <label className="full-span">Section description<textarea name="content" rows={6} required defaultValue={editing?.content ?? ""} placeholder="Describe the section. The detailed procedures are attached as PDFs below." /></label>
           </div>{error && <div className="form-error">{error}</div>}<div className="form-actions"><button type="button" className="subtle-button" onClick={() => setShowForm(false)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving..." : "Create topic"}</button></div></form>
         </section>
       </div>}

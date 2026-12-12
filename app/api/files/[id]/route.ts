@@ -1,4 +1,4 @@
-import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
 import { getSession, getUserPermissions } from "@/lib/auth";
@@ -62,5 +62,26 @@ export async function PATCH(request: Request, context: { params: { id: string } 
     [body.status, context.params.id, session.id]
   );
   if (!result.rowCount) return NextResponse.json({ error: "Document not found" }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request, context: { params: { id: string } }) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const permissions = await getUserPermissions(session.id);
+  if (!permissions.includes("policies.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const result = await getPool().query<{ bucket_name: string; object_key: string }>(
+    "SELECT bucket_name, object_key FROM documents WHERE id = $1 AND entity_type = 'policy' AND status = 'uploaded'",
+    [context.params.id]
+  );
+  if (!result.rows[0]) return NextResponse.json({ error: "Policy document not found" }, { status: 404 });
+  try {
+    const storage = getStorageConfig();
+    await storage.client.send(new DeleteObjectCommand({ Bucket: result.rows[0].bucket_name, Key: result.rows[0].object_key }));
+  } catch (error) {
+    console.error("Policy file deletion failed", error);
+    return NextResponse.json({ error: "The stored file could not be deleted" }, { status: 503 });
+  }
+  await getPool().query("DELETE FROM documents WHERE id = $1 AND entity_type = 'policy'", [context.params.id]);
   return NextResponse.json({ ok: true });
 }

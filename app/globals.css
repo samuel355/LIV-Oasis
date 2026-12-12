@@ -347,6 +347,10 @@ h3 { font-size: 16px; margin-top: 5px; }
 .file-upload-button input { display: none; }
 .policy-preview-modal { width: min(900px, calc(100vw - 2rem)); }
 .policy-file-preview { width: 100%; height: 68vh; border: 1px solid #d5e5e9; border-radius: 12px; }
+.policy-admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #edf3f4; }
+.policy-admin-actions .file-upload-button { margin-top: 0; }
+.policy-card-trigger:hover { background: var(--teal-soft); }
+.policy-card.is-open { border-color: #9debf1; box-shadow: 0 12px 30px rgba(0, 76, 84, .1); }
 .policy-preview-fallback { min-height: 180px; display: grid; place-items: center; gap: 1rem; padding: 2rem; text-align: center; }
 .calendar-controls { display: flex; gap: .5rem; }
 .calendar-controls .active { background: #e5fbfe; color: var(--teal-deep); }
