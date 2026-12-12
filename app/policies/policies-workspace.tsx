@@ -10,7 +10,7 @@ type Policy = {
 };
 
 const POLICY_HEADINGS = [
-  "Client Rights, Saferty and Service Delivery",
+  "Client Rights, Safety and Service Delivery",
   "Human Resources and Volunteers",
   "OLHS Operations, Finance and Governance",
   "Privacy, Confidentiality, Recordkeeping",

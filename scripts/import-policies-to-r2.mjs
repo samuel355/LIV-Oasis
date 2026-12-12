@@ -9,11 +9,11 @@ const { Pool } = pg;
 dotenv.config({ path: ".env.local" });
 const root = path.resolve("OLHS Policies and Procedures");
 const headings = [
-  "Client Rights, Saferty and Service Delivery",
-  "Human Resources and Volunteers",
-  "OLHS Operations, Finance and Governance",
-  "Privacy, Confidentiality, Recordkeeping",
-  "Workplace Health, Safety and Risk Management"
+  { title: "Client Rights, Safety and Service Delivery", folder: "Client Rights, Saferty and Service Delivery" },
+  { title: "Human Resources and Volunteers", folder: "Human Resources and Volunteers" },
+  { title: "OLHS Operations, Finance and Governance", folder: "OLHS Operations, Finance and Governance" },
+  { title: "Privacy, Confidentiality, Recordkeeping", folder: "Privacy, Confidentiality, Recordkeeping" },
+  { title: "Workplace Health, Safety and Risk Management", folder: "Workplace Health, Safety and Risk Management" }
 ];
 
 function storage() {
@@ -48,12 +48,12 @@ if (!admin.rows[0]) throw new Error("An active super administrator or administra
 
 for (let index = 0; index < headings.length; index += 1) {
   const heading = headings[index];
-  const folder = path.join(root, heading);
-  const existing = await pool.query("SELECT id FROM policies_procedures WHERE title = $1 LIMIT 1", [heading]);
+  const folder = path.join(root, heading.folder);
+  const existing = await pool.query("SELECT id FROM policies_procedures WHERE title = $1 LIMIT 1", [heading.title]);
   const policy = existing.rows[0] ?? (await pool.query(
     `INSERT INTO policies_procedures (title, category, summary, content, display_order, created_by)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [heading, heading, `Official ${heading} policies and procedures.`, `This section contains the approved ${heading.toLowerCase()} policy documents.`, index, admin.rows[0].id]
+    [heading.title, heading.title, `Official ${heading.title} policies and procedures.`, `This section contains the approved ${heading.title.toLowerCase()} policy documents.`, index, admin.rows[0].id]
   )).rows[0];
   const files = (await readdir(folder)).filter((file) => file.toLowerCase().endsWith(".pdf"));
   for (const fileName of files) {
@@ -79,7 +79,7 @@ for (let index = 0; index < headings.length; index += 1) {
        ) VALUES ('policy', $1, $2, 'application/pdf', $3, 'r2', $4, $5, $6, 'uploaded', now())`,
       [policy.id, fileName, fileStat.size, store.bucket, objectKey, admin.rows[0].id]
     );
-    console.log(`Imported ${heading} / ${fileName}`);
+    console.log(`Imported ${heading.title} / ${fileName}`);
   }
 }
 
