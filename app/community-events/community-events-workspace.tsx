@@ -1,7 +1,8 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import ClientDate from "@/app/components/client-date";
 import ActionToast from "@/app/components/action-toast";
@@ -11,6 +12,7 @@ type EventRecord = Record<string, string | null> & { id: string };
 
 export default function CommunityEventsWorkspace({ initialEvents, canEdit, canAdmin }: { initialEvents: EventRecord[]; canEdit: boolean; canAdmin: boolean }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [events, setEvents] = useState(initialEvents);
   const [editing, setEditing] = useState<EventRecord | null>(null);
   const [images, setImages] = useState<File[]>([]);
@@ -27,6 +29,15 @@ export default function CommunityEventsWorkspace({ initialEvents, canEdit, canAd
     setImagePreviews(event.cover_image_url ? [event.cover_image_url] : []);
     setError("");
   }
+
+  useEffect(() => {
+    const editId = searchParams.get("edit");
+    const event = editId ? events.find((item) => item.id === editId) : undefined;
+    if (event) {
+      openEditor(event);
+      router.replace("/community-events");
+    }
+  }, [events, router, searchParams]);
 
   function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files || []);
