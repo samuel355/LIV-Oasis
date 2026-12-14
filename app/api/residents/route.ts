@@ -33,7 +33,8 @@ type ResidentInput = {
 
 export async function GET(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const search = new URL(request.url).searchParams.get("search")?.trim() ?? "";
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
@@ -42,7 +43,9 @@ export async function GET(request: Request) {
 
   if (search) {
     values.push(`%${search}%`);
-    clauses.push(`(r.full_name ILIKE $${values.length} OR r.resident_number ILIKE $${values.length})`);
+    clauses.push(
+      `(r.full_name ILIKE $${values.length} OR r.resident_number ILIKE $${values.length})`,
+    );
   }
   if (residentIds && residentIds.length === 0) {
     return NextResponse.json({ residents: [] });
@@ -62,24 +65,42 @@ export async function GET(request: Request) {
      FROM residents r
      WHERE ${clauses.join(" AND ")}
      ORDER BY r.full_name ASC`,
-    values
+    values,
   );
   return NextResponse.json({ residents: result.rows });
 }
 
 export async function PATCH(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const permissions = await getUserPermissions(session.id);
   const body = (await request.json()) as ResidentInput;
-  if (!body.id) return NextResponse.json({ error: "Resident id is required" }, { status: 400 });
-  const authorizedResidents = await getAuthorizedResidentIds(session.id, session.role);
-  if (!permissions.includes("residents.manage") && (!authorizedResidents || !authorizedResidents.includes(body.id))) {
-    return NextResponse.json({ error: "You cannot update this resident" }, { status: 403 });
+  if (!body.id)
+    return NextResponse.json(
+      { error: "Resident id is required" },
+      { status: 400 },
+    );
+  const authorizedResidents = await getAuthorizedResidentIds(
+    session.id,
+    session.role,
+  );
+  if (
+    !permissions.includes("residents.manage") &&
+    (!authorizedResidents || !authorizedResidents.includes(body.id))
+  ) {
+    return NextResponse.json(
+      { error: "You cannot update this resident" },
+      { status: 403 },
+    );
   }
   const residentNumber = body.residentNumber?.trim();
   const fullName = body.fullName?.trim();
-  if (!residentNumber || !fullName) return NextResponse.json({ error: "Resident number and full name are required" }, { status: 400 });
+  if (!residentNumber || !fullName)
+    return NextResponse.json(
+      { error: "Resident number and full name are required" },
+      { status: 400 },
+    );
   try {
     const result = await getPool().query(
       `UPDATE residents SET resident_number = $1, full_name = $2, date_of_birth = NULLIF($3, '')::date,
@@ -94,47 +115,88 @@ export async function PATCH(request: Request) {
        toileting_support = NULLIF($22, ''), school_name = NULLIF($23, ''),
        school_grade = NULLIF($24, ''), updated_by = $25, updated_at = now()
        WHERE id = $26 RETURNING id`,
-      [residentNumber, fullName, body.dateOfBirth ?? "", body.gender ?? "", body.admissionDate ?? "",
-        body.address ?? "", body.phone ?? "", body.emergencyContact ?? "", body.allergies ?? "",
-        body.dietaryRequirements ?? "", body.mobilityRequirements ?? "",
-        body.communicationPreferences ?? "", body.supportNeeds ?? "", body.additionalNotes ?? "",
-        body.pronouns ?? "", body.carSeatType ?? "", body.medicationsSummary ?? "",
-        body.pharmacyName ?? "", body.pharmacyContact ?? "", body.mealPlan ?? "",
-        body.sleepingHabits ?? "", body.toiletingSupport ?? "", body.schoolName ?? "",
-        body.schoolGrade ?? "", session.id, body.id]
+      [
+        residentNumber,
+        fullName,
+        body.dateOfBirth ?? "",
+        body.gender ?? "",
+        body.admissionDate ?? "",
+        body.address ?? "",
+        body.phone ?? "",
+        body.emergencyContact ?? "",
+        body.allergies ?? "",
+        body.dietaryRequirements ?? "",
+        body.mobilityRequirements ?? "",
+        body.communicationPreferences ?? "",
+        body.supportNeeds ?? "",
+        body.additionalNotes ?? "",
+        body.pronouns ?? "",
+        body.carSeatType ?? "",
+        body.medicationsSummary ?? "",
+        body.pharmacyName ?? "",
+        body.pharmacyContact ?? "",
+        body.mealPlan ?? "",
+        body.sleepingHabits ?? "",
+        body.toiletingSupport ?? "",
+        body.schoolName ?? "",
+        body.schoolGrade ?? "",
+        session.id,
+        body.id,
+      ],
     );
-    if (!result.rowCount) return NextResponse.json({ error: "Resident not found" }, { status: 404 });
+    if (!result.rowCount)
+      return NextResponse.json(
+        { error: "Resident not found" },
+        { status: 404 },
+      );
     await getPool().query(
       `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
        VALUES ($1, 'updated', 'resident', $2, $3::jsonb)`,
-      [session.id, body.id, JSON.stringify({ residentNumber, fullName })]
+      [session.id, body.id, JSON.stringify({ residentNumber, fullName })],
     );
     return NextResponse.json({ id: body.id });
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "23505") return NextResponse.json({ error: "That resident number is already in use" }, { status: 409 });
+    if (error instanceof Error && "code" in error && error.code === "23505")
+      return NextResponse.json(
+        { error: "That resident number is already in use" },
+        { status: 409 },
+      );
     console.error("Resident update failed", error);
-    return NextResponse.json({ error: "Unable to update resident" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to update resident" },
+      { status: 500 },
+    );
   }
 }
 
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const permissions = await getUserPermissions(session.id);
   if (!permissions.includes("residents.manage")) {
-    return NextResponse.json({ error: "You do not have permission to create residents" }, { status: 403 });
+    return NextResponse.json(
+      { error: "You do not have permission to create residents" },
+      { status: 403 },
+    );
   }
 
   let body: ResidentInput;
   try {
     body = (await request.json()) as ResidentInput;
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
 
   const fullName = body.fullName?.trim();
   if (!fullName) {
-    return NextResponse.json({ error: "Full name is required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Full name is required" },
+      { status: 400 },
+    );
   }
 
   try {
@@ -143,7 +205,7 @@ export async function POST(request: Request) {
          CASE WHEN resident_number ~ '^RES-[0-9]+$'
          THEN substring(resident_number FROM 5)::int ELSE 0 END
        ), 0) + 1 AS next_number
-       FROM residents`
+       FROM residents`,
     );
     const residentNumber = `RES-${String(numberResult.rows[0].next_number).padStart(3, "0")}`;
     const result = await getPool().query<{ id: string }>(
@@ -169,20 +231,30 @@ export async function POST(request: Request) {
         body.mobilityRequirements ?? "",
         body.supportNeeds ?? "",
         body.additionalNotes ?? "",
-        session.id
-      ]
+        session.id,
+      ],
     );
     await getPool().query(
       `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
        VALUES ($1, 'created', 'resident', $2, $3::jsonb)`,
-      [session.id, result.rows[0].id, JSON.stringify({ residentNumber, fullName })]
+      [
+        session.id,
+        result.rows[0].id,
+        JSON.stringify({ residentNumber, fullName }),
+      ],
     );
     return NextResponse.json({ id: result.rows[0].id }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "23505") {
-      return NextResponse.json({ error: "That resident number is already in use" }, { status: 409 });
+      return NextResponse.json(
+        { error: "That resident number is already in use" },
+        { status: 409 },
+      );
     }
     console.error("Resident creation failed", error);
-    return NextResponse.json({ error: "Unable to create resident" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to create resident" },
+      { status: 500 },
+    );
   }
 }

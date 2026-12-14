@@ -3,7 +3,9 @@ import { jwtVerify, SignJWT } from "jose";
 import { getPool } from "@/lib/db";
 
 const SESSION_COOKIE = "oasis_session";
-const secret = new TextEncoder().encode(process.env.JWT_ACCESS_SECRET ?? "development-only-secret");
+const secret = new TextEncoder().encode(
+  process.env.JWT_ACCESS_SECRET ?? "development-only-secret",
+);
 const secureCookies = process.env.SECURE_COOKIES === "true";
 
 export type SessionUser = {
@@ -26,12 +28,16 @@ export async function createSession(user: SessionUser) {
     sameSite: "lax",
     secure: secureCookies,
     maxAge: 60 * 60 * 8,
-    path: "/"
+    path: "/",
   });
 }
 
 export function clearSession() {
-  cookies().set(SESSION_COOKIE, "", { httpOnly: true, expires: new Date(0), path: "/" });
+  cookies().set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    expires: new Date(0),
+    path: "/",
+  });
 }
 
 export async function getSession(): Promise<SessionUser | null> {
@@ -40,13 +46,16 @@ export async function getSession(): Promise<SessionUser | null> {
 
   try {
     const { payload } = await jwtVerify(token, secret);
-    if (!payload.id || !payload.email || !payload.fullName || !payload.role) return null;
+    if (!payload.id || !payload.email || !payload.fullName || !payload.role)
+      return null;
     return {
       id: String(payload.id),
       email: String(payload.email),
       fullName: String(payload.fullName),
       role: String(payload.role),
-      institutionId: payload.institutionId ? String(payload.institutionId) : null
+      institutionId: payload.institutionId
+        ? String(payload.institutionId)
+        : null,
     };
   } catch {
     return null;
@@ -60,7 +69,7 @@ export async function getUserPermissions(userId: string) {
      JOIN role_permissions rp ON rp.permission_id = p.id
      JOIN users u ON u.role_id = rp.role_id
      WHERE u.id = $1`,
-    [userId]
+    [userId],
   );
   return result.rows.map((row) => row.name);
 }

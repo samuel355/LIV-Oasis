@@ -4,7 +4,9 @@ import { getPool } from "@/lib/db";
 
 function hashValue(value: string) {
   return createHash("sha256")
-    .update(`${value}:${process.env.RESET_TOKEN_SECRET ?? process.env.JWT_ACCESS_SECRET ?? "development-only-secret"}`)
+    .update(
+      `${value}:${process.env.RESET_TOKEN_SECRET ?? process.env.JWT_ACCESS_SECRET ?? "development-only-secret"}`,
+    )
     .digest("hex");
 }
 
@@ -13,7 +15,10 @@ export async function POST(request: Request) {
   const email = body.email?.trim().toLowerCase();
   const code = body.code?.trim() ?? "";
   if (!email || !/^\d{6}$/.test(code ?? "")) {
-    return NextResponse.json({ error: "Enter the six-digit verification code" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Enter the six-digit verification code" },
+      { status: 400 },
+    );
   }
 
   const pool = getPool();
@@ -23,20 +28,29 @@ export async function POST(request: Request) {
      WHERE lower(email) = $1 AND used_at IS NULL AND expires_at > now()
      ORDER BY created_at DESC
      LIMIT 1`,
-    [email]
+    [email],
   );
   const record = result.rows[0];
   if (!record || record.attempts >= 5) {
-    return NextResponse.json({ error: "That code is invalid or has expired" }, { status: 400 });
+    return NextResponse.json(
+      { error: "That code is invalid or has expired" },
+      { status: 400 },
+    );
   }
 
   const match = await pool.query(
     `SELECT 1 FROM password_reset_codes WHERE id = $1 AND code_hash = $2`,
-    [record.id, hashValue(code)]
+    [record.id, hashValue(code)],
   );
   if (!match.rowCount) {
-    await pool.query(`UPDATE password_reset_codes SET attempts = attempts + 1 WHERE id = $1`, [record.id]);
-    return NextResponse.json({ error: "That code is invalid or has expired" }, { status: 400 });
+    await pool.query(
+      `UPDATE password_reset_codes SET attempts = attempts + 1 WHERE id = $1`,
+      [record.id],
+    );
+    return NextResponse.json(
+      { error: "That code is invalid or has expired" },
+      { status: 400 },
+    );
   }
 
   const resetToken = randomBytes(32).toString("hex");
@@ -44,7 +58,7 @@ export async function POST(request: Request) {
     `UPDATE password_reset_codes
      SET verified_at = now(), reset_token_hash = $1
      WHERE id = $2`,
-    [hashValue(resetToken), record.id]
+    [hashValue(resetToken), record.id],
   );
   return NextResponse.json({ resetToken });
 }

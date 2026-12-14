@@ -9,7 +9,9 @@ export default async function NotificationsRoute() {
 
   return (
     <main className="app-shell">
-      <div className="notifications-clock"><CurrentDateTime /></div>
+      <div className="notifications-clock">
+        <CurrentDateTime />
+      </div>
       <NotificationsPage />
     </main>
   );

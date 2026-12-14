@@ -16,8 +16,18 @@ export type DashboardData = {
     upcomingAppointments: number;
     outstandingMaintenance: number;
   };
-  completion: { day: string; label: string; completed: number; total: number }[];
-  activity: { type: string; title: string; detail: string; createdAt: string }[];
+  completion: {
+    day: string;
+    label: string;
+    completed: number;
+    total: number;
+  }[];
+  activity: {
+    type: string;
+    title: string;
+    detail: string;
+    createdAt: string;
+  }[];
   openWork: { type: string; title: string; href: string }[];
 };
 
@@ -25,7 +35,9 @@ function scopeClause(residentIds: string[] | null, column = "resident_id") {
   return residentIds ? `${column} = ANY($1::uuid[])` : "TRUE";
 }
 
-export async function getDashboardData(session: SessionUser): Promise<DashboardData> {
+export async function getDashboardData(
+  session: SessionUser,
+): Promise<DashboardData> {
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const params = residentIds ? [residentIds] : [];
   const residentScope = scopeClause(residentIds);
@@ -40,13 +52,13 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
     maintenanceCounts,
     completion,
     activity,
-    openWork
+    openWork,
   ] = await Promise.all([
     query<{ residents: string; away: string }>(
       `SELECT count(*) FILTER (WHERE status != 'discharged')::text AS residents,
               count(*) FILTER (WHERE status = 'away')::text AS away
        FROM residents WHERE ${residentScope}`,
-      params
+      params,
     ),
     query<{ active: string; on_duty: string }>(
       `SELECT
@@ -54,35 +66,35 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
           WHERE u.status = 'active' AND r.name NOT IN ('read_only'))::text AS active,
          (SELECT count(DISTINCT staff_user_id) FROM daily_care_logs
           WHERE entry_date = current_date AND ${scopeClause(residentIds)})::text AS on_duty`,
-      params
+      params,
     ),
     query<{ completed: string; pending: string }>(
       `SELECT count(*) FILTER (WHERE status = 'submitted')::text AS completed,
               count(*) FILTER (WHERE status = 'draft')::text AS pending
        FROM daily_care_logs
        WHERE entry_date = current_date AND ${residentScope}`,
-      params
+      params,
     ),
     query<{ total: string }>(
       `SELECT count(*)::text AS total FROM medication_administration
        WHERE scheduled_time::date = current_date AND ${residentScope}`,
-      params
+      params,
     ),
     query<{ total: string }>(
       `SELECT count(*)::text AS total FROM incident_reports
        WHERE status IN ('submitted', 'under_review', 'follow_up_required')
          AND ${residentScope}`,
-      params
+      params,
     ),
     query<{ total: string }>(
       `SELECT count(*)::text AS total FROM appointments
        WHERE appointment_at >= now() AND status = 'scheduled' AND ${residentScope}`,
-      params
+      params,
     ),
     query<{ total: string }>(
       `SELECT count(*)::text AS total FROM maintenance_requests
        WHERE status IN ('open', 'in_progress')`,
-      []
+      [],
     ),
     query<{ day: string; completed: string; total: string }>(
       `SELECT dates.day::date::text AS day,
@@ -92,7 +104,7 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
        LEFT JOIN daily_care_logs l
          ON l.entry_date = dates.day::date AND ${residentScope.replace("resident_id", "l.resident_id")}
        GROUP BY dates.day ORDER BY dates.day`,
-      params
+      params,
     ),
     query<{ type: string; title: string; detail: string; created_at: string }>(
       `SELECT * FROM (
@@ -117,7 +129,7 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
          WHERE ${residentScope.replace("resident_id", "ma.resident_id")}
        ) recent
        ORDER BY created_at DESC LIMIT 6`,
-      params
+      params,
     ),
     query<{ type: string; title: string; href: string }>(
       `SELECT * FROM (
@@ -131,8 +143,8 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
          SELECT 'Maintenance', 'Outstanding maintenance request', '/operations', m.reported_at
          FROM maintenance_requests m WHERE m.status IN ('open', 'in_progress')
        ) work ORDER BY created_at DESC LIMIT 6`,
-      params
-    )
+      params,
+    ),
   ]);
 
   return {
@@ -147,15 +159,26 @@ export async function getDashboardData(session: SessionUser): Promise<DashboardD
       medicationRecordsToday: Number(medicationCounts.rows[0]?.total ?? 0),
       openIncidents: Number(incidentCounts.rows[0]?.total ?? 0),
       upcomingAppointments: Number(appointmentCounts.rows[0]?.total ?? 0),
-      outstandingMaintenance: Number(maintenanceCounts.rows[0]?.total ?? 0)
+      outstandingMaintenance: Number(maintenanceCounts.rows[0]?.total ?? 0),
     },
     completion: completion.rows.map((row) => ({
       day: row.day,
-      label: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(new Date(`${row.day}T12:00:00`)),
+      label: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(
+        new Date(`${row.day}T12:00:00`),
+      ),
       completed: Number(row.completed),
-      total: Number(row.total)
+      total: Number(row.total),
     })),
-    activity: activity.rows.map((row) => ({ type: row.type, title: row.title, detail: row.detail, createdAt: row.created_at })),
-    openWork: openWork.rows.map(({ type, title, href }) => ({ type, title, href }))
+    activity: activity.rows.map((row) => ({
+      type: row.type,
+      title: row.title,
+      detail: row.detail,
+      createdAt: row.created_at,
+    })),
+    openWork: openWork.rows.map(({ type, title, href }) => ({
+      type,
+      title,
+      href,
+    })),
   };
 }

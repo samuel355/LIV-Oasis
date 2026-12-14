@@ -8,7 +8,6 @@ from copy import deepcopy
 
 from lxml import etree
 
-
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 NS = {"w": W_NS}
 W = f"{{{W_NS}}}"
@@ -55,13 +54,13 @@ def set_labeled_paragraph(paragraph, text):
         label_properties = etree.SubElement(label_run, f"{W}rPr")
     etree.SubElement(label_properties, f"{W}b")
     label_node = etree.SubElement(label_run, f"{W}t")
-    label_node.text = text[:separator + 1]
+    label_node.text = text[: separator + 1]
     description_run = etree.SubElement(paragraph, f"{W}r")
     if run_properties is not None:
         description_run.append(deepcopy(run_properties))
     description_node = etree.SubElement(description_run, f"{W}t")
     description_node.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
-    description_node.text = f"    {text[separator + 1:].strip()}"
+    description_node.text = f"    {text[separator + 1 :].strip()}"
 
 
 def set_field(paragraphs, sample, value):
@@ -98,7 +97,11 @@ with tempfile.TemporaryDirectory(prefix="liv-note-") as work:
     set_field(paragraphs, "232348-109378", resident_number)
     set_field(paragraphs, "Attendees.", staff)
     set_field(paragraphs, "Claireview Rec Centre", "LIV Oasis")
-    set_field(paragraphs, "July 14, 2026 from 2:15PM to 6:16PM", f"{date_label} · {shift} shift")
+    set_field(
+        paragraphs,
+        "July 14, 2026 from 2:15PM to 6:16PM",
+        f"{date_label} · {shift} shift",
+    )
     set_field(paragraphs, "Sue N-Fajin", staff)
     set_field(paragraphs, "FC- ONCALL", "Support Staff")
     for paragraph in paragraphs:
@@ -121,12 +124,14 @@ with tempfile.TemporaryDirectory(prefix="liv-note-") as work:
     if observation_heading is not None and support_heading is not None:
         observation_index = paragraphs.index(observation_heading)
         support_index = paragraphs.index(support_heading)
-        observation_paragraphs = paragraphs[observation_index + 1:support_index]
+        observation_paragraphs = paragraphs[observation_index + 1 : support_index]
         if observation_paragraphs:
             template_paragraph = observation_paragraphs[0]
             for paragraph in observation_paragraphs:
                 remove_paragraph(paragraph)
-            observation_text = payload.get("observations", "") or "No observations recorded."
+            observation_text = (
+                payload.get("observations", "") or "No observations recorded."
+            )
             for index, text in enumerate(observation_text.split("\n\n")):
                 paragraph = deepcopy(template_paragraph)
                 set_labeled_paragraph(paragraph, text)
@@ -135,12 +140,17 @@ with tempfile.TemporaryDirectory(prefix="liv-note-") as work:
     if support_heading is not None:
         support_body = support_heading.getnext()
         if support_body is not None and support_body.tag == f"{W}p":
-            set_paragraph_text(support_body, payload.get("actions", "") or "No support actions recorded.")
+            set_paragraph_text(
+                support_body,
+                payload.get("actions", "") or "No support actions recorded.",
+            )
 
     if next_steps_heading is not None:
         next_steps_body = next_steps_heading.getnext()
         if next_steps_body is not None and next_steps_body.tag == f"{W}p":
-            set_paragraph_text(next_steps_body, payload.get("notes", "") or "No next steps recorded.")
+            set_paragraph_text(
+                next_steps_body, payload.get("notes", "") or "No next steps recorded."
+            )
 
     tree.write(document_path, xml_declaration=True, encoding="UTF-8", standalone="yes")
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as destination:

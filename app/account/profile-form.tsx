@@ -23,7 +23,9 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
     const response = await fetch("/api/account/profile", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget).entries()))
+      body: JSON.stringify(
+        Object.fromEntries(new FormData(event.currentTarget).entries()),
+      ),
     });
     const result = (await response.json()) as { error?: string };
     if (!response.ok) setError(result.error ?? "Unable to update profile");
@@ -34,15 +36,39 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <form className="resident-form" onSubmit={submit}>
       <div className="form-grid">
-        <label>First name<input name="firstName" defaultValue={profile.firstName} required /></label>
-        <label>Last name<input name="lastName" defaultValue={profile.lastName} required /></label>
-        <label>Email<input name="email" type="email" defaultValue={profile.email} required /></label>
-        <label>Phone<input name="phone" type="tel" defaultValue={profile.phone} /></label>
-        <label className="full-span">Address<textarea name="address" rows={2} defaultValue={profile.address} /></label>
+        <label>
+          First name
+          <input name="firstName" defaultValue={profile.firstName} required />
+        </label>
+        <label>
+          Last name
+          <input name="lastName" defaultValue={profile.lastName} required />
+        </label>
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            defaultValue={profile.email}
+            required
+          />
+        </label>
+        <label>
+          Phone
+          <input name="phone" type="tel" defaultValue={profile.phone} />
+        </label>
+        <label className="full-span">
+          Address
+          <textarea name="address" rows={2} defaultValue={profile.address} />
+        </label>
       </div>
       {error && <div className="form-error">{error}</div>}
       {message && <div className="form-success">{message}</div>}
-      <div className="form-actions"><button className="primary-button" disabled={saving}>{saving ? "Saving..." : "Save profile"}</button></div>
+      <div className="form-actions">
+        <button className="primary-button" disabled={saving}>
+          {saving ? "Saving..." : "Save profile"}
+        </button>
+      </div>
     </form>
   );
 }

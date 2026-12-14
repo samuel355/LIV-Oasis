@@ -4,7 +4,8 @@ import { getPool } from "@/lib/db";
 
 export async function PATCH(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = (await request.json()) as {
     firstName?: string;
@@ -17,7 +18,10 @@ export async function PATCH(request: Request) {
   const lastName = body.lastName?.trim();
   const email = body.email?.trim().toLowerCase();
   if (!firstName || !lastName || !email) {
-    return NextResponse.json({ error: "First name, last name, and email are required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "First name, last name, and email are required" },
+      { status: 400 },
+    );
   }
 
   const pool = getPool();
@@ -29,30 +33,45 @@ export async function PATCH(request: Request) {
       `UPDATE users
        SET first_name = $1, last_name = $2, full_name = $3, email = $4, updated_at = now()
        WHERE id = $5`,
-      [firstName, lastName, fullName, email, session.id]
+      [firstName, lastName, fullName, email, session.id],
     );
     await client.query(
       `INSERT INTO staff_records (user_id, phone, address)
        VALUES ($1, NULLIF($2, ''), NULLIF($3, ''))
        ON CONFLICT (user_id) DO UPDATE
        SET phone = EXCLUDED.phone, address = EXCLUDED.address`,
-      [session.id, body.phone?.trim() ?? "", body.address?.trim() ?? ""]
+      [session.id, body.phone?.trim() ?? "", body.address?.trim() ?? ""],
     );
     await client.query(
       `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
        VALUES ($1, 'updated', 'user', $1, $2::jsonb)`,
-      [session.id, JSON.stringify({ fields: ["name", "email", "phone", "address"] })]
+      [
+        session.id,
+        JSON.stringify({ fields: ["name", "email", "phone", "address"] }),
+      ],
     );
     await client.query("COMMIT");
-    await createSession({ id: session.id, email, fullName, role: session.role, institutionId: session.institutionId });
+    await createSession({
+      id: session.id,
+      email,
+      fullName,
+      role: session.role,
+      institutionId: session.institutionId,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     await client.query("ROLLBACK");
     if (error instanceof Error && "code" in error && error.code === "23505") {
-      return NextResponse.json({ error: "That email is already in use" }, { status: 409 });
+      return NextResponse.json(
+        { error: "That email is already in use" },
+        { status: 409 },
+      );
     }
     console.error("Profile update failed", error);
-    return NextResponse.json({ error: "Unable to update profile" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to update profile" },
+      { status: 500 },
+    );
   } finally {
     client.release();
   }

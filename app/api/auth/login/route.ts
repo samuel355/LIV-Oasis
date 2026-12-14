@@ -8,12 +8,18 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as { email?: string; password?: string };
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
 
   const email = body.email?.trim().toLowerCase();
   if (!email || !body.password) {
-    return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Email and password are required" },
+      { status: 400 },
+    );
   }
 
   try {
@@ -35,18 +41,33 @@ export async function POST(request: Request) {
                ORDER BY iu.is_primary DESC LIMIT 1) AS institution_id
        FROM users u JOIN roles r ON r.id = u.role_id
        WHERE lower(u.email) = $1 AND u.status = 'active'`,
-      [email]
+      [email],
     );
     const user = result.rows[0];
     if (!user || !(await compare(body.password, user.password_hash))) {
-      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Invalid email or password" },
+        { status: 401 },
+      );
     }
 
-    await getPool().query("UPDATE users SET last_login_at = now() WHERE id = $1", [user.id]);
-    await createSession({ id: user.id, email: user.email, fullName: user.full_name, role: user.role, institutionId: user.institution_id });
+    await getPool().query(
+      "UPDATE users SET last_login_at = now() WHERE id = $1",
+      [user.id],
+    );
+    await createSession({
+      id: user.id,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role,
+      institutionId: user.institution_id,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Login failed", error);
-    return NextResponse.json({ error: "Authentication service unavailable" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Authentication service unavailable" },
+      { status: 503 },
+    );
   }
 }

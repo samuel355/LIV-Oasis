@@ -4,40 +4,94 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 
 dotenv.config({ path: ".env.local" });
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
+if (!process.env.DATABASE_URL)
+  throw new Error("DATABASE_URL is not configured");
 
 const { Pool } = pg;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, ""),
+  connectionString: process.env.DATABASE_URL.replace(
+    /([?&])sslmode=[^&]*&?/i,
+    "$1",
+  ).replace(/[?&]$/, ""),
   ssl: { rejectUnauthorized: false },
-  options: "-c search_path=alberta,public"
+  options: "-c search_path=alberta,public",
 });
 
 const residentsToSeed = [
-  ["RES-108", "Elena Rostova", "1951-12-04", "Female", "2024-03-15", "Penicillin", "Low sugar"],
-  ["RES-109", "Arthur Henderson", "1948-06-22", "Male", "2023-11-15", "None known", "Low sodium"],
-  ["RES-110", "Maya Patel", "1995-02-19", "Female", "2025-01-08", "Latex", "No dietary restrictions"],
-  ["RES-111", "Jonah Williams", "1982-08-06", "Male", "2024-09-22", "None known", "Texture modified"]
+  [
+    "RES-108",
+    "Elena Rostova",
+    "1951-12-04",
+    "Female",
+    "2024-03-15",
+    "Penicillin",
+    "Low sugar",
+  ],
+  [
+    "RES-109",
+    "Arthur Henderson",
+    "1948-06-22",
+    "Male",
+    "2023-11-15",
+    "None known",
+    "Low sodium",
+  ],
+  [
+    "RES-110",
+    "Maya Patel",
+    "1995-02-19",
+    "Female",
+    "2025-01-08",
+    "Latex",
+    "No dietary restrictions",
+  ],
+  [
+    "RES-111",
+    "Jonah Williams",
+    "1982-08-06",
+    "Male",
+    "2024-09-22",
+    "None known",
+    "Texture modified",
+  ],
 ];
 
 const staffToSeed = [
-  ["Sarah", "Jensen", "sarah.jensen@oasisliving.org", "Clinical Supervisor", "supervisor"],
+  [
+    "Sarah",
+    "Jensen",
+    "sarah.jensen@oasisliving.org",
+    "Clinical Supervisor",
+    "supervisor",
+  ],
   ["Maria", "Santos", "maria.santos@oasisliving.org", "Staff", "staff"],
-  ["Taylor", "Brooks", "taylor.brooks@oasisliving.org", "Staff", "staff"]
+  ["Taylor", "Brooks", "taylor.brooks@oasisliving.org", "Staff", "staff"],
 ];
 
 try {
   await pool.query("BEGIN");
-  const admin = await pool.query("SELECT id FROM users WHERE lower(email) = lower($1)", ["sammy.osei188@gmail.com"]);
-  if (!admin.rows[0]) throw new Error("Create the superadmin account before seeding resident data");
+  const admin = await pool.query(
+    "SELECT id FROM users WHERE lower(email) = lower($1)",
+    ["sammy.osei188@gmail.com"],
+  );
+  if (!admin.rows[0])
+    throw new Error(
+      "Create the superadmin account before seeding resident data",
+    );
 
   const facility = await pool.query(
     `INSERT INTO facilities (name, address, phone)
      VALUES ('Maplewood House 4', '4 Maplewood Lane', '(555) 010-2026')
      ON CONFLICT DO NOTHING
-     RETURNING id`
+     RETURNING id`,
   );
-  const facilityId = facility.rows[0]?.id ?? (await pool.query("SELECT id FROM facilities WHERE name = 'Maplewood House 4'")).rows[0].id;
+  const facilityId =
+    facility.rows[0]?.id ??
+    (
+      await pool.query(
+        "SELECT id FROM facilities WHERE name = 'Maplewood House 4'",
+      )
+    ).rows[0].id;
   const staffUsers = [];
   for (const [firstName, lastName, email, jobTitle, role] of staffToSeed) {
     const user = await pool.query(
@@ -46,18 +100,25 @@ try {
        ON CONFLICT (email) DO UPDATE SET first_name = EXCLUDED.first_name,
          last_name = EXCLUDED.last_name, full_name = EXCLUDED.full_name, role_id = EXCLUDED.role_id
        RETURNING id`,
-      [email, firstName, lastName, `${firstName} ${lastName}`, await bcrypt.hash(randomUUID(), 12), role]
+      [
+        email,
+        firstName,
+        lastName,
+        `${firstName} ${lastName}`,
+        await bcrypt.hash(randomUUID(), 12),
+        role,
+      ],
     );
     staffUsers.push({ id: user.rows[0].id, firstName, lastName });
     await pool.query(
       `INSERT INTO staff_records (user_id, job_title)
        VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET job_title = EXCLUDED.job_title`,
-      [user.rows[0].id, jobTitle]
+      [user.rows[0].id, jobTitle],
     );
     await pool.query(
       `INSERT INTO user_facilities (user_id, facility_id)
        VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-      [user.rows[0].id, facilityId]
+      [user.rows[0].id, facilityId],
     );
   }
   const primaryStaffId = staffUsers[0].id;
@@ -66,7 +127,7 @@ try {
     `INSERT INTO staff_records (user_id, job_title)
      VALUES ($1, 'Super Administrator')
      ON CONFLICT (user_id) DO NOTHING`,
-    [admin.rows[0].id]
+    [admin.rows[0].id],
   );
   await pool.query(
     `INSERT INTO notifications (user_id, title, body, type)
@@ -74,7 +135,7 @@ try {
      WHERE NOT EXISTS (
        SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'Workspace ready'
      )`,
-    [admin.rows[0].id]
+    [admin.rows[0].id],
   );
   await pool.query(
     `INSERT INTO cleaning_checklists (facility_id, area, completed_by, notes)
@@ -83,7 +144,7 @@ try {
        SELECT 1 FROM cleaning_checklists
        WHERE facility_id = $1 AND area = 'Kitchen' AND checklist_date = current_date
      )`,
-    [facilityId, primaryStaffId]
+    [facilityId, primaryStaffId],
   );
   await pool.query(
     `INSERT INTO maintenance_requests (facility_id, issue, priority, reported_by)
@@ -92,7 +153,7 @@ try {
        SELECT 1 FROM maintenance_requests
        WHERE facility_id = $1 AND issue = 'Front hallway light requires replacement.'
      )`,
-    [facilityId, primaryStaffId]
+    [facilityId, primaryStaffId],
   );
   await pool.query(
     `INSERT INTO inventory_items (facility_id, item_name, category, quantity, unit, expiry_date, storage_location, dietary_notes, recorded_by)
@@ -100,10 +161,18 @@ try {
      WHERE NOT EXISTS (
        SELECT 1 FROM inventory_items WHERE facility_id = $1 AND item_name = 'Whole milk'
      )`,
-    [facilityId, primaryStaffId]
+    [facilityId, primaryStaffId],
   );
 
-  for (const [number, name, dob, gender, admission, allergies, diet] of residentsToSeed) {
+  for (const [
+    number,
+    name,
+    dob,
+    gender,
+    admission,
+    allergies,
+    diet,
+  ] of residentsToSeed) {
     const resident = await pool.query(
       `INSERT INTO residents (
          facility_id, resident_number, full_name, date_of_birth, gender,
@@ -111,7 +180,17 @@ try {
        ) VALUES ($1, $2, $3, $4::date, $5, $6::date, $7, $8, $9, $9)
        ON CONFLICT (resident_number) DO UPDATE SET facility_id = EXCLUDED.facility_id
        RETURNING id`,
-      [facilityId, number, name, dob, gender, admission, allergies, diet, admin.rows[0].id]
+      [
+        facilityId,
+        number,
+        name,
+        dob,
+        gender,
+        admission,
+        allergies,
+        diet,
+        admin.rows[0].id,
+      ],
     );
     const residentId = resident.rows[0].id;
     await pool.query(
@@ -129,18 +208,75 @@ try {
          SELECT 1 FROM daily_care_logs
          WHERE resident_id = $1 AND entry_date = current_date AND additional_notes = 'Morning care record.'
        )`,
-      [residentId, primaryStaffId, facilityId]
+      [residentId, primaryStaffId, facilityId],
     );
   }
   const demoNotes = [
-    ["RES-108", 0, "morning", primaryStaffId, "Elena was bright and engaged during breakfast. She asked about the afternoon garden activity.", "Calm and chatty.", "Breakfast completed and fluids encouraged.", "Morning check-in completed."],
-    ["RES-108", 1, "afternoon", incomingStaffId, "Elena returned from a short walk and settled comfortably in the lounge.", "Relaxed after activity.", "Joined the garden walk with staff support.", "No concerns raised during handover."],
-    ["RES-109", 0, "morning", primaryStaffId, "Arthur needed gentle prompting with his morning routine and then joined the communal breakfast.", "Quiet but settled.", "Accepted breakfast and maintained good fluid intake.", "Continue offering extra time for transitions."],
-    ["RES-110", 2, "night", incomingStaffId, "Maya completed her evening routine and spent time reading before lights out.", "Settled and focused.", "Independent with most evening tasks.", "Sleep routine appeared consistent."],
-    ["RES-111", 3, "afternoon", primaryStaffId, "Jonah participated in a music activity and chose two songs for the group.", "Positive and expressive.", "Staff supported communication choices using the visual board.", "Activity was completed successfully."]
+    [
+      "RES-108",
+      0,
+      "morning",
+      primaryStaffId,
+      "Elena was bright and engaged during breakfast. She asked about the afternoon garden activity.",
+      "Calm and chatty.",
+      "Breakfast completed and fluids encouraged.",
+      "Morning check-in completed.",
+    ],
+    [
+      "RES-108",
+      1,
+      "afternoon",
+      incomingStaffId,
+      "Elena returned from a short walk and settled comfortably in the lounge.",
+      "Relaxed after activity.",
+      "Joined the garden walk with staff support.",
+      "No concerns raised during handover.",
+    ],
+    [
+      "RES-109",
+      0,
+      "morning",
+      primaryStaffId,
+      "Arthur needed gentle prompting with his morning routine and then joined the communal breakfast.",
+      "Quiet but settled.",
+      "Accepted breakfast and maintained good fluid intake.",
+      "Continue offering extra time for transitions.",
+    ],
+    [
+      "RES-110",
+      2,
+      "night",
+      incomingStaffId,
+      "Maya completed her evening routine and spent time reading before lights out.",
+      "Settled and focused.",
+      "Independent with most evening tasks.",
+      "Sleep routine appeared consistent.",
+    ],
+    [
+      "RES-111",
+      3,
+      "afternoon",
+      primaryStaffId,
+      "Jonah participated in a music activity and chose two songs for the group.",
+      "Positive and expressive.",
+      "Staff supported communication choices using the visual board.",
+      "Activity was completed successfully.",
+    ],
   ];
-  for (const [number, daysAgo, shift, staffId, presentation, mood, activities, additionalNotes] of demoNotes) {
-    const resident = await pool.query("SELECT id FROM residents WHERE resident_number = $1", [number]);
+  for (const [
+    number,
+    daysAgo,
+    shift,
+    staffId,
+    presentation,
+    mood,
+    activities,
+    additionalNotes,
+  ] of demoNotes) {
+    const resident = await pool.query(
+      "SELECT id FROM residents WHERE resident_number = $1",
+      [number],
+    );
     if (!resident.rows[0]) continue;
     await pool.query(
       `INSERT INTO daily_care_logs (
@@ -156,11 +292,21 @@ try {
          SELECT 1 FROM daily_care_logs
          WHERE resident_id = $1 AND additional_notes = $9
        )`,
-      [resident.rows[0].id, staffId, facilityId, daysAgo, shift, presentation, mood, activities, additionalNotes]
+      [
+        resident.rows[0].id,
+        staffId,
+        facilityId,
+        daysAgo,
+        shift,
+        presentation,
+        mood,
+        activities,
+        additionalNotes,
+      ],
     );
   }
   const resident = await pool.query(
-    "SELECT id, facility_id FROM residents WHERE resident_number = 'RES-108'"
+    "SELECT id, facility_id FROM residents WHERE resident_number = 'RES-108'",
   );
   await pool.query(
     `INSERT INTO medications (
@@ -172,7 +318,7 @@ try {
      WHERE NOT EXISTS (
        SELECT 1 FROM medications WHERE resident_id = $1 AND medication_name = 'Metformin HCl'
      )`,
-    [resident.rows[0].id, admin.rows[0].id]
+    [resident.rows[0].id, admin.rows[0].id],
   );
   await pool.query(
     `INSERT INTO incident_reports (
@@ -185,7 +331,7 @@ try {
      WHERE NOT EXISTS (
      SELECT 1 FROM incident_reports WHERE incident_reference = 'INC-20261124-001'
      )`,
-    [resident.rows[0].id, resident.rows[0].facility_id, admin.rows[0].id]
+    [resident.rows[0].id, resident.rows[0].facility_id, admin.rows[0].id],
   );
   await pool.query(
     `INSERT INTO appointments (
@@ -199,7 +345,7 @@ try {
        SELECT 1 FROM appointments
        WHERE resident_id = $1 AND provider_name = 'Dr. Robert Vance, MD'
      )`,
-    [resident.rows[0].id, admin.rows[0].id]
+    [resident.rows[0].id, admin.rows[0].id],
   );
   await pool.query(
     `INSERT INTO behaviour_records (
@@ -216,7 +362,7 @@ try {
        SELECT 1 FROM behaviour_records
        WHERE resident_id = $1 AND behaviour LIKE 'Resident asked for additional preparation%'
      )`,
-    [resident.rows[0].id, admin.rows[0].id]
+    [resident.rows[0].id, admin.rows[0].id],
   );
   await pool.query(
     `INSERT INTO resident_staff_assignments (resident_id, staff_user_id, assigned_by)
@@ -225,7 +371,7 @@ try {
        SELECT 1 FROM resident_staff_assignments
        WHERE resident_id = $1 AND staff_user_id = $2 AND status = 'active'
      )`,
-    [resident.rows[0].id, primaryStaffId]
+    [resident.rows[0].id, primaryStaffId],
   );
   await pool.query(
     `INSERT INTO shift_handover_notes (
@@ -244,7 +390,7 @@ try {
        WHERE shift_date = current_date AND shift_type = 'morning'
          AND general_instructions = 'Continue calm transition support and document observations.'
      )`,
-    [resident.rows[0].facility_id, primaryStaffId]
+    [resident.rows[0].facility_id, primaryStaffId],
   );
   await pool.query("COMMIT");
   console.log(`Seeded ${residentsToSeed.length} residents and care records.`);

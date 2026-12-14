@@ -25,10 +25,16 @@ export default async function ResidentNotesPage() {
   if (!session) redirect("/login");
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const permissions = await getUserPermissions(session.id);
-  if (residentIds && residentIds.length === 0) return <ResidentNotesFeed notes={[]} canManageNotes={permissions.includes("care_logs.manage")} />;
+  if (residentIds && residentIds.length === 0)
+    return (
+      <ResidentNotesFeed
+        notes={[]}
+        canManageNotes={permissions.includes("care_logs.manage")}
+      />
+    );
   const [notes, residents] = await Promise.all([
     getPool().query(
-    `SELECT d.id, d.entry_date + d.entry_time AS logged_at, d.entry_date, d.entry_time,
+      `SELECT d.id, d.entry_date + d.entry_time AS logged_at, d.entry_date, d.entry_time,
             d.shift, d.status, d.general_presentation, d.mood, d.physical_wellbeing,
             d.personal_hygiene, d.meals_nutrition, d.fluid_intake, d.activities,
             d.community_outings, d.social_interactions, d.sleep_observations,
@@ -61,28 +67,52 @@ export default async function ResidentNotesPage() {
          d.support_outcome, d.additional_notes) <> ''
      ORDER BY d.entry_date DESC, d.entry_time DESC
      LIMIT 100`,
-    residentIds ? [residentIds.join(",")] : []
-     ),
-     getPool().query<ResidentSummary>(
-       `SELECT id, resident_number, full_name, status, date_of_birth, admission_date,
+      residentIds ? [residentIds.join(",")] : [],
+    ),
+    getPool().query<ResidentSummary>(
+      `SELECT id, resident_number, full_name, status, date_of_birth, admission_date,
                phone, address, emergency_contact, allergies, support_needs
         FROM residents
         WHERE status != 'discharged'
           ${residentIds ? "AND id = ANY(string_to_array($1, ',')::uuid[])" : ""}
         ORDER BY full_name`,
-       residentIds ? [residentIds.join(",")] : []
-     )
+      residentIds ? [residentIds.join(",")] : [],
+    ),
   ]);
-  return <ResidentNotesFeed residents={residents.rows.map((resident) => ({
-     ...resident,
-     date_of_birth: resident.date_of_birth instanceof Date ? resident.date_of_birth.toISOString() : resident.date_of_birth,
-     admission_date: resident.admission_date instanceof Date ? resident.admission_date.toISOString() : resident.admission_date
-  }))} notes={notes.rows.map((note) => ({
-    ...note,
-    entry_date: String(note.entry_date).slice(0, 10),
-    entry_time: String(note.entry_time).slice(0, 8),
-    created_at: formatDateTime(note.created_at instanceof Date ? note.created_at : String(note.created_at)),
-    updated_at: formatDateTime(note.updated_at instanceof Date ? note.updated_at : String(note.updated_at)),
-    time_label: formatDateTime(note.logged_at instanceof Date ? note.logged_at : String(note.logged_at))
-  }))} canManageNotes={permissions.includes("care_logs.manage")} />;
+  return (
+    <ResidentNotesFeed
+      residents={residents.rows.map((resident) => ({
+        ...resident,
+        date_of_birth:
+          resident.date_of_birth instanceof Date
+            ? resident.date_of_birth.toISOString()
+            : resident.date_of_birth,
+        admission_date:
+          resident.admission_date instanceof Date
+            ? resident.admission_date.toISOString()
+            : resident.admission_date,
+      }))}
+      notes={notes.rows.map((note) => ({
+        ...note,
+        entry_date: String(note.entry_date).slice(0, 10),
+        entry_time: String(note.entry_time).slice(0, 8),
+        created_at: formatDateTime(
+          note.created_at instanceof Date
+            ? note.created_at
+            : String(note.created_at),
+        ),
+        updated_at: formatDateTime(
+          note.updated_at instanceof Date
+            ? note.updated_at
+            : String(note.updated_at),
+        ),
+        time_label: formatDateTime(
+          note.logged_at instanceof Date
+            ? note.logged_at
+            : String(note.logged_at),
+        ),
+      }))}
+      canManageNotes={permissions.includes("care_logs.manage")}
+    />
+  );
 }

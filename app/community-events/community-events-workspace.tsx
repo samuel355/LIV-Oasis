@@ -9,7 +9,15 @@ import TableActionMenu from "@/app/components/table-action-menu";
 
 type EventRecord = Record<string, string | null> & { id: string };
 
-export default function CommunityEventsWorkspace({ initialEvents, canEdit, canAdmin }: { initialEvents: EventRecord[]; canEdit: boolean; canAdmin: boolean }) {
+export default function CommunityEventsWorkspace({
+  initialEvents,
+  canEdit,
+  canAdmin,
+}: {
+  initialEvents: EventRecord[];
+  canEdit: boolean;
+  canAdmin: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -32,7 +40,9 @@ export default function CommunityEventsWorkspace({ initialEvents, canEdit, canAd
 
   useEffect(() => {
     const editId = searchParams.get("edit");
-    const event = editId ? events.find((item) => item.id === editId) : undefined;
+    const event = editId
+      ? events.find((item) => item.id === editId)
+      : undefined;
     if (event) {
       openEditor(event);
       window.history.replaceState(null, "", pathname);
@@ -50,26 +60,45 @@ export default function CommunityEventsWorkspace({ initialEvents, canEdit, canAd
       const presign = await fetch("/api/community-events/image", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ eventId, fileName: image.name, mimeType: image.type, sizeBytes: image.size })
+        body: JSON.stringify({
+          eventId,
+          fileName: image.name,
+          mimeType: image.type,
+          sizeBytes: image.size,
+        }),
       });
-      const result = await presign.json() as { uploadUrl?: string; error?: string };
-      if (!presign.ok || !result.uploadUrl) throw new Error(result.error ?? "Unable to prepare image upload");
-      const upload = await fetch(result.uploadUrl, { method: "PUT", headers: { "content-type": image.type }, body: image });
+      const result = (await presign.json()) as {
+        uploadUrl?: string;
+        error?: string;
+      };
+      if (!presign.ok || !result.uploadUrl)
+        throw new Error(result.error ?? "Unable to prepare image upload");
+      const upload = await fetch(result.uploadUrl, {
+        method: "PUT",
+        headers: { "content-type": image.type },
+        body: image,
+      });
       if (!upload.ok) throw new Error("Image upload failed");
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true); setError(""); setNotice("");
-    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const values = Object.fromEntries(
+      new FormData(event.currentTarget).entries(),
+    );
     const response = await fetch("/api/community-events", {
       method: editing?.id ? "PATCH" : "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(editing?.id ? { ...values, id: editing.id } : values)
+      body: JSON.stringify(
+        editing?.id ? { ...values, id: editing.id } : values,
+      ),
     });
-    const result = await response.json() as { id?: string; error?: string };
-    if (!response.ok || !result.id && !editing?.id) {
+    const result = (await response.json()) as { id?: string; error?: string };
+    if (!response.ok || (!result.id && !editing?.id)) {
       setError(result.error ?? "Unable to save community post");
       setSaving(false);
       return;
@@ -79,29 +108,334 @@ export default function CommunityEventsWorkspace({ initialEvents, canEdit, canAd
       if (eventId && images.length) await uploadImages(eventId);
       setEditing(null);
       setImages([]);
-      setNotice(editing?.id ? "Community post updated successfully." : "Community post published successfully.");
+      setNotice(
+        editing?.id
+          ? "Community post updated successfully."
+          : "Community post published successfully.",
+      );
       router.refresh();
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Post saved, but image upload failed");
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Post saved, but image upload failed",
+      );
     } finally {
       setSaving(false);
     }
   }
 
   async function remove(id: string) {
-    setDeleting(true); setError("");
-    const response = await fetch(`/api/community-events?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    setDeleting(true);
+    setError("");
+    const response = await fetch(
+      `/api/community-events?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    );
     if (response.ok) {
       setEvents((current) => current.filter((item) => item.id !== id));
       setConfirmId("");
       setNotice("Community post deleted successfully.");
       router.refresh();
     } else {
-      const result = await response.json() as { error?: string };
+      const result = (await response.json()) as { error?: string };
       setError(result.error ?? "Unable to delete community post");
     }
     setDeleting(false);
   }
 
-  return <main className="app-shell"><section className="content"><header className="topbar"><div><span className="eyebrow">Shared community journal</span><h1>Cultural &amp; Community Blog</h1></div>{canEdit ? <button className="primary-button" onClick={() => openEditor()}>+ Create blog post</button> : <a className="text-button" href="/">← Back to overview</a>}</header><div className="page-body community-blog-page">{(notice || error) && <ActionToast message={notice || error} tone={error ? "error" : "success"} />}<div className="heading-row"><div><span className="eyebrow">Institution blog</span><h2>Culture, community &amp; belonging</h2><p className="page-intro">Share meaningful moments, celebrations, outings, and resident participation with the care team.</p></div><span className="status-pill ok">{events.length} {events.length === 1 ? "post" : "posts"}</span></div><section className="blog-grid">{events.length ? events.map((item) => <article className="blog-card" key={item.id}>{item.cover_image_url && <img className="blog-card-image" src={item.cover_image_url} alt="" />}{!item.cover_image_url && <div className="blog-card-image blog-card-image-placeholder"><span>✦</span></div>}<div className="blog-card-body"><div className="blog-card-top"><span className="status-pill">{item.category}</span><ClientDate value={item.event_date} mode="date" /></div><a className="blog-card-title" href={`/community-events/${item.id}`}><h3>{item.title}</h3></a><p>{item.summary || "No summary recorded."}</p><div className="blog-author"><span className="blog-author-avatar">{(item.creator_name || "LIV").split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><b>{item.creator_name || "LIV Oasis team"}</b><small>{item.creator_email || "Community care team"} · {item.location || "Location not recorded"}</small></span></div><div className="blog-card-footer"><a className="text-button" href={`/community-events/${item.id}`}>Read post</a><TableActionMenu actions={[{ label: "View post", href: `/community-events/${item.id}` }, ...(canEdit ? [{ label: "Edit", onSelect: () => openEditor(item) }] : []), ...(canAdmin ? [{ label: "Delete", danger: true, onSelect: () => setConfirmId(item.id) }, { label: "Print", onSelect: () => window.print() }] : [])]} /></div></div></article>) : <div className="empty-state compact">No cultural or community posts yet.</div>}</section></div></section>{editing && <div className="resident-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditing(null); }}><section className="resident-assignment-modal add-resident-modal" role="dialog" aria-modal="true"><div className="resident-modal-head"><div><span className="eyebrow">Community blog</span><h3>{editing.id ? "Edit blog post" : "Create blog post"}</h3><p className="modal-subtitle">Add the story, context, and image your care team should remember.</p></div><button className="icon-close" type="button" onClick={() => setEditing(null)} disabled={saving}>×</button></div><form className="resident-form" onSubmit={submit}><div className="form-grid"><label>Post title<input name="title" required defaultValue={editing.title ?? ""} placeholder="e.g. Indigenous Peoples Day celebration" /></label><label>Event date<input name="eventDate" type="date" required defaultValue={editing.event_date?.slice(0, 10) ?? new Date().toISOString().slice(0, 10)} /></label><label>Category<select name="category" defaultValue={editing.category ?? "community"}><option value="cultural">Cultural</option><option value="community">Community</option><option value="outing">Outing</option><option value="celebration">Celebration</option><option value="other">Other</option></select></label><label>Location<input name="location" defaultValue={editing.location ?? ""} placeholder="Where did it take place?" /></label><label className="full-span">Short summary<textarea name="summary" rows={3} required defaultValue={editing.summary ?? ""} placeholder="A short introduction shown on the blog card..." /></label><label className="full-span">Residents and participants<textarea name="participants" rows={2} defaultValue={editing.participants ?? ""} placeholder="Who took part?" /></label><label className="full-span">Reflections and outcomes<textarea name="reflections" rows={4} defaultValue={editing.reflections ?? ""} placeholder="What happened, what did residents enjoy, and what was learned?" /></label><label className="full-span blog-image-input">Post images<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={chooseImage} /><small>Select multiple images · JPG, PNG, WEBP, or GIF · maximum 10 MB each</small>{imagePreviews.length > 0 && <div className="blog-image-previews">{imagePreviews.map((preview) => <img src={preview} alt="Selected preview" key={preview} />)}</div>}</label></div>{error && <div className="form-error">{error}</div>}<div className="form-actions"><button type="button" className="modal-cancel-button" onClick={() => setEditing(null)} disabled={saving}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? images.length ? "Publishing and uploading..." : "Publishing..." : editing.id ? "Update post" : "Publish post"}</button></div></form></section></div>}<ConfirmDialog open={Boolean(confirmId)} title="Delete blog post?" message="This community blog post will be permanently deleted." onCancel={() => setConfirmId("")} onConfirm={() => remove(confirmId)} busy={deleting} /></main>;
+  return (
+    <main className="app-shell">
+      <section className="content">
+        <header className="topbar">
+          <div>
+            <span className="eyebrow">Shared community journal</span>
+            <h1>Cultural &amp; Community Blog</h1>
+          </div>
+          {canEdit ? (
+            <button className="primary-button" onClick={() => openEditor()}>
+              + Create blog post
+            </button>
+          ) : (
+            <a className="text-button" href="/">
+              ← Back to overview
+            </a>
+          )}
+        </header>
+        <div className="page-body community-blog-page">
+          {(notice || error) && (
+            <ActionToast
+              message={notice || error}
+              tone={error ? "error" : "success"}
+            />
+          )}
+          <div className="heading-row">
+            <div>
+              <span className="eyebrow">Institution blog</span>
+              <h2>Culture, community &amp; belonging</h2>
+              <p className="page-intro">
+                Share meaningful moments, celebrations, outings, and resident
+                participation with the care team.
+              </p>
+            </div>
+            <span className="status-pill ok">
+              {events.length} {events.length === 1 ? "post" : "posts"}
+            </span>
+          </div>
+          <section className="blog-grid">
+            {events.length ? (
+              events.map((item) => (
+                <article className="blog-card" key={item.id}>
+                  {item.cover_image_url && (
+                    <img
+                      className="blog-card-image"
+                      src={item.cover_image_url}
+                      alt=""
+                    />
+                  )}
+                  {!item.cover_image_url && (
+                    <div className="blog-card-image blog-card-image-placeholder">
+                      <span>✦</span>
+                    </div>
+                  )}
+                  <div className="blog-card-body">
+                    <div className="blog-card-top">
+                      <span className="status-pill">{item.category}</span>
+                      <ClientDate value={item.event_date} mode="date" />
+                    </div>
+                    <a
+                      className="blog-card-title"
+                      href={`/community-events/${item.id}`}
+                    >
+                      <h3>{item.title}</h3>
+                    </a>
+                    <p>{item.summary || "No summary recorded."}</p>
+                    <div className="blog-author">
+                      <span className="blog-author-avatar">
+                        {(item.creator_name || "LIV")
+                          .split(/\s+/)
+                          .map((part) => part[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </span>
+                      <span>
+                        <b>{item.creator_name || "LIV Oasis team"}</b>
+                        <small>
+                          {item.creator_email || "Community care team"} ·{" "}
+                          {item.location || "Location not recorded"}
+                        </small>
+                      </span>
+                    </div>
+                    <div className="blog-card-footer">
+                      <a
+                        className="text-button"
+                        href={`/community-events/${item.id}`}
+                      >
+                        Read post
+                      </a>
+                      <TableActionMenu
+                        actions={[
+                          {
+                            label: "View post",
+                            href: `/community-events/${item.id}`,
+                          },
+                          ...(canEdit
+                            ? [
+                                {
+                                  label: "Edit",
+                                  onSelect: () => openEditor(item),
+                                },
+                              ]
+                            : []),
+                          ...(canAdmin
+                            ? [
+                                {
+                                  label: "Delete",
+                                  danger: true,
+                                  onSelect: () => setConfirmId(item.id),
+                                },
+                                {
+                                  label: "Print",
+                                  onSelect: () => window.print(),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="empty-state compact">
+                No cultural or community posts yet.
+              </div>
+            )}
+          </section>
+        </div>
+      </section>
+      {editing && (
+        <div
+          className="resident-modal-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !saving)
+              setEditing(null);
+          }}
+        >
+          <section
+            className="resident-assignment-modal add-resident-modal"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="resident-modal-head">
+              <div>
+                <span className="eyebrow">Community blog</span>
+                <h3>{editing.id ? "Edit blog post" : "Create blog post"}</h3>
+                <p className="modal-subtitle">
+                  Add the story, context, and image your care team should
+                  remember.
+                </p>
+              </div>
+              <button
+                className="icon-close"
+                type="button"
+                onClick={() => setEditing(null)}
+                disabled={saving}
+              >
+                ×
+              </button>
+            </div>
+            <form className="resident-form" onSubmit={submit}>
+              <div className="form-grid">
+                <label>
+                  Post title
+                  <input
+                    name="title"
+                    required
+                    defaultValue={editing.title ?? ""}
+                    placeholder="e.g. Indigenous Peoples Day celebration"
+                  />
+                </label>
+                <label>
+                  Event date
+                  <input
+                    name="eventDate"
+                    type="date"
+                    required
+                    defaultValue={
+                      editing.event_date?.slice(0, 10) ??
+                      new Date().toISOString().slice(0, 10)
+                    }
+                  />
+                </label>
+                <label>
+                  Category
+                  <select
+                    name="category"
+                    defaultValue={editing.category ?? "community"}
+                  >
+                    <option value="cultural">Cultural</option>
+                    <option value="community">Community</option>
+                    <option value="outing">Outing</option>
+                    <option value="celebration">Celebration</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label>
+                  Location
+                  <input
+                    name="location"
+                    defaultValue={editing.location ?? ""}
+                    placeholder="Where did it take place?"
+                  />
+                </label>
+                <label className="full-span">
+                  Short summary
+                  <textarea
+                    name="summary"
+                    rows={3}
+                    required
+                    defaultValue={editing.summary ?? ""}
+                    placeholder="A short introduction shown on the blog card..."
+                  />
+                </label>
+                <label className="full-span">
+                  Residents and participants
+                  <textarea
+                    name="participants"
+                    rows={2}
+                    defaultValue={editing.participants ?? ""}
+                    placeholder="Who took part?"
+                  />
+                </label>
+                <label className="full-span">
+                  Reflections and outcomes
+                  <textarea
+                    name="reflections"
+                    rows={4}
+                    defaultValue={editing.reflections ?? ""}
+                    placeholder="What happened, what did residents enjoy, and what was learned?"
+                  />
+                </label>
+                <label className="full-span blog-image-input">
+                  Post images
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    multiple
+                    onChange={chooseImage}
+                  />
+                  <small>
+                    Select multiple images · JPG, PNG, WEBP, or GIF · maximum 10
+                    MB each
+                  </small>
+                  {imagePreviews.length > 0 && (
+                    <div className="blog-image-previews">
+                      {imagePreviews.map((preview) => (
+                        <img
+                          src={preview}
+                          alt="Selected preview"
+                          key={preview}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </label>
+              </div>
+              {error && <div className="form-error">{error}</div>}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="modal-cancel-button"
+                  onClick={() => setEditing(null)}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button className="primary-button" disabled={saving}>
+                  {saving
+                    ? images.length
+                      ? "Publishing and uploading..."
+                      : "Publishing..."
+                    : editing.id
+                      ? "Update post"
+                      : "Publish post"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+      <ConfirmDialog
+        open={Boolean(confirmId)}
+        title="Delete blog post?"
+        message="This community blog post will be permanently deleted."
+        onCancel={() => setConfirmId("")}
+        onConfirm={() => remove(confirmId)}
+        busy={deleting}
+      />
+    </main>
+  );
 }

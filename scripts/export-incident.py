@@ -42,7 +42,13 @@ small_style = ParagraphStyle(
 
 def escaped(value, fallback="Not specified"):
     text = str(value or "").strip()
-    return (text or fallback).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
+    return (
+        (text or fallback)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\n", "<br/>")
+    )
 
 
 class RichTextParser(HTMLParser):
@@ -52,7 +58,9 @@ class RichTextParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag in {"b", "strong", "i", "em", "u"}:
-            self.parts.append("<b>" if tag in {"b", "strong"} else f"<{tag if tag == 'u' else 'i'}>")
+            self.parts.append(
+                "<b>" if tag in {"b", "strong"} else f"<{tag if tag == 'u' else 'i'}>"
+            )
         elif tag == "br":
             self.parts.append("<br/>")
         elif tag in {"p", "div", "h3", "h4", "blockquote"} and self.parts:
@@ -135,9 +143,13 @@ people_notified = payload.get("peopleNotified", "")
 outcome = payload.get("outcome", "")
 recommendations = payload.get("recommendations", "")
 policy_recommendations = payload.get("policyRecommendations", "")
-selected_incident_types = {str(value).lower() for value in payload.get("incidentTypes", [])}
+selected_incident_types = {
+    str(value).lower() for value in payload.get("incidentTypes", [])
+}
 other_incident_type = payload.get("otherIncidentType", "")
-selected_contacted_parties = {str(value).lower() for value in payload.get("contactedParties", [])}
+selected_contacted_parties = {
+    str(value).lower() for value in payload.get("contactedParties", [])
+}
 worker_name = payload.get("workerName") or staff
 worker_signature = payload.get("workerSignature", "")
 worker_signature_date = payload.get("workerSignatureDate", "") or date
@@ -193,28 +205,72 @@ def draw_first_page(c):
 
     text(c, 215, 635, "Type of Incident (check off as many as apply)", 9, True)
     columns = [
-        [("threat_self_harm", "Threat of self harm"), ("serious_health_change", "Serious change in health"), ("injury", "Injury"), ("charges_offences", "Charges / offences"), ("fire", "Fire"), ("abuse_neglect", "Abuse / neglect"), ("isolation", "Isolation"), ("other", "Other")],
-        [("suicide_attempt", "Suicide attempt"), ("severe_acting_out", "Severe acting out"), ("confinement", "Confinement"), ("accident", "Accident"), ("infectious_disease", "Infectious disease"), ("medication_error", "Medication error"), ("medication_refusal", "Refusal of medication")],
-        [("physical_restraint", "Physical restraint"), ("violence", "Violence"), ("destruction", "Destruction"), ("drug_alcohol_abuse", "Drug / alcohol abuse"), ("unplanned_discharge", "Unplanned discharge"), ("adverse_medication_reaction", "Adverse reaction"), ("absent_from_care", "Absent from care"), ("death", "Death")],
+        [
+            ("threat_self_harm", "Threat of self harm"),
+            ("serious_health_change", "Serious change in health"),
+            ("injury", "Injury"),
+            ("charges_offences", "Charges / offences"),
+            ("fire", "Fire"),
+            ("abuse_neglect", "Abuse / neglect"),
+            ("isolation", "Isolation"),
+            ("other", "Other"),
+        ],
+        [
+            ("suicide_attempt", "Suicide attempt"),
+            ("severe_acting_out", "Severe acting out"),
+            ("confinement", "Confinement"),
+            ("accident", "Accident"),
+            ("infectious_disease", "Infectious disease"),
+            ("medication_error", "Medication error"),
+            ("medication_refusal", "Refusal of medication"),
+        ],
+        [
+            ("physical_restraint", "Physical restraint"),
+            ("violence", "Violence"),
+            ("destruction", "Destruction"),
+            ("drug_alcohol_abuse", "Drug / alcohol abuse"),
+            ("unplanned_discharge", "Unplanned discharge"),
+            ("adverse_medication_reaction", "Adverse reaction"),
+            ("absent_from_care", "Absent from care"),
+            ("death", "Death"),
+        ],
     ]
     selected = selected_incident_types or {category.lower()}
-    selected_aliases = {"fall": "accident", "aggressive behaviour": "severe_acting_out", "medical emergency": "serious_health_change", "safeguarding concern": "abuse_neglect"}
+    selected_aliases = {
+        "fall": "accident",
+        "aggressive behaviour": "severe_acting_out",
+        "medical emergency": "serious_health_change",
+        "safeguarding concern": "abuse_neglect",
+    }
     selected = {selected_aliases.get(value, value) for value in selected}
     row_y = [605, 583, 561, 539, 517, 495, 473, 455]
     for col, labels in enumerate(columns):
         x = 55 + col * 180
         for y, (value, label) in zip(row_y, labels):
-            checkbox(c, x, y, value in selected or (value == "other" and "other" in selected))
-            display_label = f"Other: {other_incident_type}" if value == "other" and other_incident_type else label
+            checkbox(
+                c, x, y, value in selected or (value == "other" and "other" in selected)
+            )
+            display_label = (
+                f"Other: {other_incident_type}"
+                if value == "other" and other_incident_type
+                else label
+            )
             text(c, x + 15, y + 1, display_label, 6.2)
     text(c, 55, 425, "Description of incident and action taken:", 9, True)
-    narrative = "\n\n".join(filter(None, [
-        description,
-        f"Immediate actions: {actions}" if actions else "",
-        f"Medical intervention: {payload.get('medicalIntervention', '')}" if payload.get("medicalIntervention") else "",
-        f"Follow-up actions: {follow_up}" if follow_up else "",
-        f"Outcome: {outcome}" if outcome else "",
-    ]))
+    narrative = "\n\n".join(
+        filter(
+            None,
+            [
+                description,
+                f"Immediate actions: {actions}" if actions else "",
+                f"Medical intervention: {payload.get('medicalIntervention', '')}"
+                if payload.get("medicalIntervention")
+                else "",
+                f"Follow-up actions: {follow_up}" if follow_up else "",
+                f"Outcome: {outcome}" if outcome else "",
+            ],
+        )
+    )
     paragraph(c, 55, 410, 500, 300, narrative, body_style)
     text(c, 55, 125, "Recommendations for further action:", 8, True)
     paragraph(c, 55, 113, 500, 28, recommendations or "N/A", small_style)
@@ -232,9 +288,22 @@ def draw_second_page(c):
     text(c, 58, 835, "People notified:", 8, True)
     paragraph(c, 145, 845, 390, 50, people_notified, small_style)
     columns = [
-        [("agency_director", "Agency Director"), ("client_family", "Client's Family"), ("licensing_officer", "Licensing Officer"), ("legal_guardian", "Client's Legal Guardian")],
-        [("police", "Police"), ("crisis_unit", "Crisis Unit"), ("caseworker", "Caseworker")],
-        [("therapist", "Therapist"), ("probation", "Probation"), ("intervention_services", "Intervention Services / Supervisor")],
+        [
+            ("agency_director", "Agency Director"),
+            ("client_family", "Client's Family"),
+            ("licensing_officer", "Licensing Officer"),
+            ("legal_guardian", "Client's Legal Guardian"),
+        ],
+        [
+            ("police", "Police"),
+            ("crisis_unit", "Crisis Unit"),
+            ("caseworker", "Caseworker"),
+        ],
+        [
+            ("therapist", "Therapist"),
+            ("probation", "Probation"),
+            ("intervention_services", "Intervention Services / Supervisor"),
+        ],
     ]
     for col, labels in enumerate(columns):
         x = 55 + col * 180
@@ -252,7 +321,14 @@ def draw_second_page(c):
     c.line(55, 560, 300, 560)
     c.line(330, 560, 555, 560)
     text(c, 335, 575, worker_signature, 8)
-    text(c, 58, 548, "Name of Caregiver / Support Worker (please PRINT)", 6.5, color=muted)
+    text(
+        c,
+        58,
+        548,
+        "Name of Caregiver / Support Worker (please PRINT)",
+        6.5,
+        color=muted,
+    )
     text(c, 335, 548, "Signature of Caregiver / Support Worker", 6.5, color=muted)
     text(c, 500, 548, "Date", 6.5, color=muted)
     text(c, 58, 525, supervisor_name or "Supervisor / Director", 8)
@@ -260,7 +336,14 @@ def draw_second_page(c):
     text(c, 400, 525, supervisor_signature_date, 7.5)
     c.line(55, 510, 300, 510)
     c.line(330, 510, 555, 510)
-    text(c, 58, 498, "Name of Program Supervisor / Director (please PRINT)", 6.5, color=muted)
+    text(
+        c,
+        58,
+        498,
+        "Name of Program Supervisor / Director (please PRINT)",
+        6.5,
+        color=muted,
+    )
     text(c, 335, 498, "Signature of Program Supervisor / Director", 6.5, color=muted)
     text(c, 500, 498, "Date", 6.5, color=muted)
 

@@ -7,7 +7,11 @@ export default async function PoliciesPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   const permissions = await getUserPermissions(session.id);
-  if (!permissions.includes("policies.view") && !permissions.includes("policies.manage")) redirect("/");
+  if (
+    !permissions.includes("policies.view") &&
+    !permissions.includes("policies.manage")
+  )
+    redirect("/");
   const result = await getPool().query(
     `SELECT p.id, p.title, p.category, p.summary, p.content, p.is_published,
             p.display_order,
@@ -22,7 +26,12 @@ export default async function PoliciesPage() {
      WHERE p.institution_id = $1 AND (p.is_published = true OR $2 = true)
      GROUP BY p.id
      ORDER BY p.display_order, p.title`,
-    [session.institutionId, permissions.includes("policies.manage")]
+    [session.institutionId, permissions.includes("policies.manage")],
   );
-  return <PoliciesWorkspace initialPolicies={result.rows} canManage={permissions.includes("policies.manage")} />;
+  return (
+    <PoliciesWorkspace
+      initialPolicies={result.rows}
+      canManage={permissions.includes("policies.manage")}
+    />
+  );
 }

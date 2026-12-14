@@ -25,7 +25,7 @@ export function getStorageConfig() {
     client: new S3Client({
       region: "auto",
       endpoint: getEndpoint(),
-      credentials: { accessKeyId, secretAccessKey }
-    })
+      credentials: { accessKeyId, secretAccessKey },
+    }),
   };
 }

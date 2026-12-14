@@ -51,8 +51,11 @@ function toPayload(note: ExportNote, loggedInUser: string) {
     ["Social interactions", note.social_interactions],
     ["Sleep observations", note.sleep_observations],
     ["Health observations", note.health_observations],
-    ["Behavioural observations", note.behavioural_observations]
-  ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join("\n\n");
+    ["Behavioural observations", note.behavioural_observations],
+  ]
+    .filter(([, value]) => value)
+    .map(([label, value]) => `${label}: ${value}`)
+    .join("\n\n");
 
   return {
     resident: note.resident_name,
@@ -64,13 +67,17 @@ function toPayload(note: ExportNote, loggedInUser: string) {
     observations,
     actions: note.support_provided,
     notes: note.support_outcome,
-    submittedAt: formatDateTime(new Date())
+    submittedAt: formatDateTime(new Date()),
   };
 }
 
-export async function GET(request: Request, context: { params: { id: string } }) {
+export async function GET(
+  request: Request,
+  context: { params: { id: string } },
+) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!(await getUserPermissions(session.id)).includes("reports.export")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -83,11 +90,20 @@ export async function GET(request: Request, context: { params: { id: string } })
   const noteIds = params.get("noteIds")?.split(",").filter(Boolean);
   const requestedId = context.params.id !== "all" ? context.params.id : null;
   if (!requestedId && !residentId) {
-    return NextResponse.json({ error: "A resident is required for note exports" }, { status: 400 });
+    return NextResponse.json(
+      { error: "A resident is required for note exports" },
+      { status: 400 },
+    );
   }
-  const authorizedResidentIds = await getAuthorizedResidentIds(session.id, session.role);
+  const authorizedResidentIds = await getAuthorizedResidentIds(
+    session.id,
+    session.role,
+  );
   if (authorizedResidentIds && authorizedResidentIds.length === 0) {
-    return NextResponse.json({ error: "No residents are authorized for export" }, { status: 403 });
+    return NextResponse.json(
+      { error: "No residents are authorized for export" },
+      { status: 403 },
+    );
   }
 
   const values: unknown[] = [];
@@ -101,7 +117,8 @@ export async function GET(request: Request, context: { params: { id: string } })
   if (residentId) clauses.push(`d.resident_id = ${add(residentId)}`);
   if (from) clauses.push(`d.entry_date >= ${add(from)}::date`);
   if (to) clauses.push(`d.entry_date <= ${add(to)}::date`);
-  if (authorizedResidentIds) clauses.push(`d.resident_id = ANY(${add(authorizedResidentIds)}::uuid[])`);
+  if (authorizedResidentIds)
+    clauses.push(`d.resident_id = ANY(${add(authorizedResidentIds)}::uuid[])`);
 
   const result = await getPool().query<ExportNote>(
     `SELECT d.id, to_char(d.entry_date, 'YYYY-MM-DD') AS entry_date, to_char(d.entry_time, 'HH24:MI:SS') AS entry_time,
@@ -116,41 +133,58 @@ export async function GET(request: Request, context: { params: { id: string } })
      JOIN users staff ON staff.id = d.staff_user_id
      WHERE ${clauses.join(" AND ")}
      ORDER BY d.entry_date ASC, d.entry_time ASC`,
-    values
+    values,
   );
-  if (!result.rows.length) return NextResponse.json({ error: "No resident notes found for the selected criteria" }, { status: 404 });
+  if (!result.rows.length)
+    return NextResponse.json(
+      { error: "No resident notes found for the selected criteria" },
+      { status: 404 },
+    );
 
   const work = await mkdtemp(path.join(tmpdir(), "liv-resident-notes-"));
   const docxOutput = path.join(work, "liv-oasis-resident-notes.docx");
   const pdfOutput = path.join(work, "liv-oasis-resident-notes.pdf");
   const payloadPath = path.join(work, "payload.json");
   try {
-    await writeFile(payloadPath, JSON.stringify({ notes: result.rows.map((note) => toPayload(note, session.fullName)) }));
+    await writeFile(
+      payloadPath,
+      JSON.stringify({
+        notes: result.rows.map((note) => toPayload(note, session.fullName)),
+      }),
+    );
     await execFileAsync("python3", [
       path.join(process.cwd(), "scripts/export-resident-notes.py"),
       docxOutput,
       path.join(process.cwd(), "Note.docx"),
-      payloadPath
+      payloadPath,
     ]);
 
     if (format === "docx") {
       const file = await readFile(docxOutput);
       return new NextResponse(file, {
         headers: {
-          "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "Content-Disposition": `attachment; filename="liv-oasis-resident-notes-${result.rows[0].resident_number}.docx"`
-        }
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "Content-Disposition": `attachment; filename="liv-oasis-resident-notes-${result.rows[0].resident_number}.docx"`,
+        },
       });
     }
 
-    await execFileAsync("soffice", ["--headless", "--convert-to", "pdf", "--outdir", work, docxOutput]);
+    await execFileAsync("soffice", [
+      "--headless",
+      "--convert-to",
+      "pdf",
+      "--outdir",
+      work,
+      docxOutput,
+    ]);
     const file = await readFile(pdfOutput);
     const disposition = params.get("view") === "1" ? "inline" : "attachment";
     return new NextResponse(file, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `${disposition}; filename="liv-oasis-resident-notes-${result.rows[0].resident_number}.pdf"`
-      }
+        "Content-Disposition": `${disposition}; filename="liv-oasis-resident-notes-${result.rows[0].resident_number}.pdf"`,
+      },
     });
   } finally {
     await rm(work, { recursive: true, force: true });

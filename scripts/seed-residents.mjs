@@ -2,13 +2,17 @@ import dotenv from "dotenv";
 import pg from "pg";
 
 dotenv.config({ path: ".env.local" });
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
+if (!process.env.DATABASE_URL)
+  throw new Error("DATABASE_URL is not configured");
 
 const { Pool } = pg;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, ""),
+  connectionString: process.env.DATABASE_URL.replace(
+    /([?&])sslmode=[^&]*&?/i,
+    "$1",
+  ).replace(/[?&]$/, ""),
   ssl: { rejectUnauthorized: false },
-  options: "-c search_path=alberta,public"
+  options: "-c search_path=alberta,public",
 });
 
 const residents = [
@@ -22,7 +26,8 @@ const residents = [
     allergies: "Peanuts",
     dietary: "Peanut-free meals; prefers soft foods",
     mobility: "Independent indoors; uses support on longer outings",
-    communication: "Uses clear verbal communication; allow extra processing time",
+    communication:
+      "Uses clear verbal communication; allow extra processing time",
     support: "Support with budgeting, appointments, and community travel",
     medications: "See current MAR",
     pharmacy: "Maplewood Community Pharmacy",
@@ -31,7 +36,7 @@ const residents = [
     sleeping: "Usually settles by 10:00 PM; prefers a quiet routine",
     toileting: "Independent",
     school: "Maplewood Adult Learning Centre",
-    grade: "Vocational program"
+    grade: "Vocational program",
   },
   {
     number: "DEMO-002",
@@ -52,7 +57,7 @@ const residents = [
     sleeping: "Early riser; usually awake by 6:30 AM",
     toileting: "Independent with reminders",
     school: "Northside Skills Program",
-    grade: "Level 2"
+    grade: "Level 2",
   },
   {
     number: "DEMO-003",
@@ -73,7 +78,7 @@ const residents = [
     sleeping: "Needs a wind-down routine before bed",
     toileting: "Independent",
     school: "East Glen High School",
-    grade: "Grade 12"
+    grade: "Grade 12",
   },
   {
     number: "DEMO-004",
@@ -94,7 +99,7 @@ const residents = [
     sleeping: "Regular sleep pattern; prefers door slightly open",
     toileting: "Independent with mobility support nearby",
     school: "N/A",
-    grade: "N/A"
+    grade: "N/A",
   },
   {
     number: "DEMO-005",
@@ -115,7 +120,7 @@ const residents = [
     sleeping: "Consistent bedtime routine; likes a night light",
     toileting: "Independent",
     school: "East Glen Middle School",
-    grade: "Grade 10"
+    grade: "Grade 10",
   },
   {
     number: "DEMO-006",
@@ -136,8 +141,8 @@ const residents = [
     sleeping: "Usually asleep by 9:30 PM",
     toileting: "Independent",
     school: "N/A",
-    grade: "N/A"
-  }
+    grade: "N/A",
+  },
 ];
 
 try {
@@ -148,9 +153,12 @@ try {
      JOIN institutions i ON i.id = f.institution_id
      WHERE i.slug = 'liv-oasis' AND f.status = 'active'
      ORDER BY f.name
-     LIMIT 1`
+     LIMIT 1`,
   );
-  if (!facility.rows[0]) throw new Error("No active LIV Oasis facility exists. Create a facility before seeding residents.");
+  if (!facility.rows[0])
+    throw new Error(
+      "No active LIV Oasis facility exists. Create a facility before seeding residents.",
+    );
 
   for (const resident of residents) {
     await pool.query(
@@ -182,12 +190,27 @@ try {
          school_grade = EXCLUDED.school_grade,
          updated_at = now()`,
       [
-        facility.rows[0].id, resident.number, resident.name, resident.dob, resident.gender,
-        resident.admission, resident.allergies, resident.dietary, resident.mobility,
-        resident.communication, resident.support, resident.pronouns, resident.medications,
-        resident.pharmacy, resident.pharmacyContact, resident.mealPlan, resident.sleeping,
-        resident.toileting, resident.school, resident.grade
-      ]
+        facility.rows[0].id,
+        resident.number,
+        resident.name,
+        resident.dob,
+        resident.gender,
+        resident.admission,
+        resident.allergies,
+        resident.dietary,
+        resident.mobility,
+        resident.communication,
+        resident.support,
+        resident.pronouns,
+        resident.medications,
+        resident.pharmacy,
+        resident.pharmacyContact,
+        resident.mealPlan,
+        resident.sleeping,
+        resident.toileting,
+        resident.school,
+        resident.grade,
+      ],
     );
   }
   await pool.query("COMMIT");

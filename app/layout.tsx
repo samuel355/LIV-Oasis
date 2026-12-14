@@ -7,17 +7,21 @@ import { getSession } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "LIV Oasis",
-  description: "Group home staff documentation and incident reporting system"
+  description: "Group home staff documentation and incident reporting system",
 };
 
 export default async function RootLayout({
-  children
+  children,
 }: Readonly<{ children: React.ReactNode }>) {
   const session = await getSession();
   return (
     <html lang="en">
-      <body><GlobalSidebar role={session?.role} /><InternalNavigation><LogoNavigation>{children}</LogoNavigation></InternalNavigation></body>
+      <body>
+        <GlobalSidebar role={session?.role} />
+        <InternalNavigation>
+          <LogoNavigation>{children}</LogoNavigation>
+        </InternalNavigation>
+      </body>
     </html>
   );
 }
-

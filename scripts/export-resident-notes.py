@@ -9,7 +9,6 @@ from html.parser import HTMLParser
 
 from lxml import etree
 
-
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 NS = {"w": W_NS}
 W = f"{{{W_NS}}}"
@@ -122,8 +121,8 @@ def set_labeled_paragraph(paragraph, text):
         label_properties = etree.SubElement(label_run, f"{W}rPr")
     etree.SubElement(label_properties, f"{W}b")
     label_node = etree.SubElement(label_run, f"{W}t")
-    label_node.text = text[:separator + 1]
-    append_rich_runs(paragraph, f"    {text[separator + 1:].strip()}", run_properties)
+    label_node.text = text[: separator + 1]
+    append_rich_runs(paragraph, f"    {text[separator + 1 :].strip()}", run_properties)
 
 
 def set_field(paragraphs, sample, value):
@@ -156,7 +155,11 @@ def render_note(template_path, note):
     set_field(paragraphs, "232348-109378", note.get("residentNumber", "Not specified"))
     set_field(paragraphs, "Attendees.", staff)
     set_field(paragraphs, "Claireview Rec Centre", "LIV Oasis")
-    set_field(paragraphs, "July 14, 2026 from 2:15PM to 6:16PM", f"{note.get('date', 'Not specified')} · {note.get('shift', 'Not specified')} shift")
+    set_field(
+        paragraphs,
+        "July 14, 2026 from 2:15PM to 6:16PM",
+        f"{note.get('date', 'Not specified')} · {note.get('shift', 'Not specified')} shift",
+    )
     set_field(paragraphs, "Sue N-Fajin", staff)
     set_field(paragraphs, "FC- ONCALL", "Support Staff")
     for paragraph in paragraphs:
@@ -179,12 +182,14 @@ def render_note(template_path, note):
     if observation_heading is not None and support_heading is not None:
         observation_index = paragraphs.index(observation_heading)
         support_index = paragraphs.index(support_heading)
-        observation_paragraphs = paragraphs[observation_index + 1:support_index]
+        observation_paragraphs = paragraphs[observation_index + 1 : support_index]
         if observation_paragraphs:
             template_paragraph = observation_paragraphs[0]
             for paragraph in observation_paragraphs:
                 remove_paragraph(paragraph)
-            observation_text = note.get("observations", "") or "No observations recorded."
+            observation_text = (
+                note.get("observations", "") or "No observations recorded."
+            )
             for text in observation_text.split("\n\n"):
                 paragraph = deepcopy(template_paragraph)
                 set_labeled_paragraph(paragraph, text)
@@ -193,12 +198,16 @@ def render_note(template_path, note):
     if support_heading is not None:
         support_body = support_heading.getnext()
         if support_body is not None and support_body.tag == f"{W}p":
-            set_paragraph_text(support_body, note.get("actions", "") or "No support actions recorded.")
+            set_paragraph_text(
+                support_body, note.get("actions", "") or "No support actions recorded."
+            )
 
     if next_steps_heading is not None:
         next_steps_body = next_steps_heading.getnext()
         if next_steps_body is not None and next_steps_body.tag == f"{W}p":
-            set_paragraph_text(next_steps_body, note.get("notes", "") or "No next steps recorded.")
+            set_paragraph_text(
+                next_steps_body, note.get("notes", "") or "No next steps recorded."
+            )
 
     tree.write(document_path, xml_declaration=True, encoding="UTF-8", standalone="yes")
     return work, document_path
@@ -238,7 +247,9 @@ try:
             if child.tag != f"{W}sectPr":
                 base_body.append(deepcopy(child))
 
-    document_xml = etree.tostring(base_tree, xml_declaration=True, encoding="UTF-8", standalone="yes")
+    document_xml = etree.tostring(
+        base_tree, xml_declaration=True, encoding="UTF-8", standalone="yes"
+    )
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as destination:
         for folder, _, names in os.walk(rendered[0][0]):
             for name in names:

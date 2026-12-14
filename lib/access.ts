@@ -11,7 +11,7 @@ export async function getAuthorizedResidentIds(userId: string, role: string) {
        WHERE a.staff_user_id = $1
          AND a.status = 'active'
          AND r.status != 'discharged'`,
-      [userId]
+      [userId],
     );
     return result.rows.map((row) => row.id);
   }
@@ -25,13 +25,13 @@ export async function getAuthorizedResidentIds(userId: string, role: string) {
        WHERE iu.user_id = $1
          AND iu.status = 'active'
          AND r.status != 'discharged'`,
-      [userId]
+      [userId],
     );
     return result.rows.map((row) => row.id);
   }
 
   const result = await query<{ id: string }>(
-    "SELECT id FROM residents WHERE status != 'discharged'"
+    "SELECT id FROM residents WHERE status != 'discharged'",
   );
   return result.rows.map((row) => row.id);
 }

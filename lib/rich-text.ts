@@ -1,4 +1,18 @@
-const allowedTagNames = new Set(["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h3", "h4", "blockquote"]);
+const allowedTagNames = new Set([
+  "p",
+  "br",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "u",
+  "ul",
+  "ol",
+  "li",
+  "h3",
+  "h4",
+  "blockquote",
+]);
 
 export function sanitizeRichText(value: string) {
   return value
@@ -14,5 +28,10 @@ export function sanitizeRichText(value: string) {
 }
 
 export function hasRichTextContent(value: string) {
-  return value.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, " ").trim().length > 0;
+  return (
+    value
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/gi, " ")
+      .trim().length > 0
+  );
 }

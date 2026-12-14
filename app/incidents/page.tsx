@@ -8,10 +8,15 @@ export default async function IncidentsPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
-  const accessClause = residentIds ? "WHERE i.resident_id = ANY(string_to_array($1, ',')::uuid[])" : "";
+  const accessClause = residentIds
+    ? "WHERE i.resident_id = ANY(string_to_array($1, ',')::uuid[])"
+    : "";
   const params = residentIds ? [residentIds.join(",")] : [];
   const [residents, incidents] = await Promise.all([
-    getPool().query(`SELECT id, resident_number, full_name FROM residents WHERE status != 'discharged' ${residentIds ? "AND id = ANY(string_to_array($1, ',')::uuid[])" : ""} ORDER BY full_name`, params),
+    getPool().query(
+      `SELECT id, resident_number, full_name FROM residents WHERE status != 'discharged' ${residentIds ? "AND id = ANY(string_to_array($1, ',')::uuid[])" : ""} ORDER BY full_name`,
+      params,
+    ),
     getPool().query(
       `SELECT i.id, i.incident_reference, i.resident_id, i.occurred_at, i.category, i.location, i.status,
               i.description, i.immediate_actions, i.medical_intervention, i.people_notified,
@@ -30,21 +35,40 @@ export default async function IncidentsPage() {
        FROM incident_reports i LEFT JOIN residents r ON r.id = i.resident_id
        JOIN users creator ON creator.id = i.reporting_user_id
        ${accessClause} ORDER BY i.occurred_at DESC`,
-      params
-    )
+      params,
+    ),
   ]);
   const initialIncidents = incidents.rows.map((incident) => ({
     ...incident,
-    occurred_at: incident.occurred_at instanceof Date
-      ? incident.occurred_at.toISOString()
-      : String(incident.occurred_at),
-    created_at: incident.created_at instanceof Date ? incident.created_at.toISOString() : String(incident.created_at),
-    updated_at: incident.updated_at instanceof Date ? incident.updated_at.toISOString() : String(incident.updated_at),
-    audit_entries: (incident.audit_entries || []).map((entry: { created_at: string | Date }) => ({
-      ...entry,
-      created_at: entry.created_at instanceof Date ? entry.created_at.toISOString() : String(entry.created_at)
-    }))
+    occurred_at:
+      incident.occurred_at instanceof Date
+        ? incident.occurred_at.toISOString()
+        : String(incident.occurred_at),
+    created_at:
+      incident.created_at instanceof Date
+        ? incident.created_at.toISOString()
+        : String(incident.created_at),
+    updated_at:
+      incident.updated_at instanceof Date
+        ? incident.updated_at.toISOString()
+        : String(incident.updated_at),
+    audit_entries: (incident.audit_entries || []).map(
+      (entry: { created_at: string | Date }) => ({
+        ...entry,
+        created_at:
+          entry.created_at instanceof Date
+            ? entry.created_at.toISOString()
+            : String(entry.created_at),
+      }),
+    ),
   }));
   const permissions = await getUserPermissions(session.id);
-  return <IncidentWorkspace residents={residents.rows} initialIncidents={initialIncidents} canManage={permissions.includes("incidents.manage")} canExport={permissions.includes("reports.export")} />;
+  return (
+    <IncidentWorkspace
+      residents={residents.rows}
+      initialIncidents={initialIncidents}
+      canManage={permissions.includes("incidents.manage")}
+      canExport={permissions.includes("reports.export")}
+    />
+  );
 }

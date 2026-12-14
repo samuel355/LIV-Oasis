@@ -4,20 +4,43 @@ import { getPool } from "@/lib/db";
 import { getAuthorizedResidentIds } from "@/lib/access";
 import ResidentWorkspace from "./resident-workspace";
 
-export default async function ResidentsPage({ searchParams }: { searchParams: { residentId?: string } }) {
+export default async function ResidentsPage({
+  searchParams,
+}: {
+  searchParams: { residentId?: string };
+}) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const permissions = await getUserPermissions(session.id);
   if (residentIds && residentIds.length === 0) {
-    return <ResidentWorkspace initialResidents={[]} staff={[]} canManage={false} canManageCarePlans={false} canAssign={false} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} canPrintNotes={["super_admin", "administrator", "institution_admin"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
+    return (
+      <ResidentWorkspace
+        initialResidents={[]}
+        staff={[]}
+        canManage={false}
+        canManageCarePlans={false}
+        canAssign={false}
+        canViewInstitutions={["super_admin", "administrator"].includes(
+          session.role,
+        )}
+        canPrintNotes={[
+          "super_admin",
+          "administrator",
+          "institution_admin",
+        ].includes(session.role)}
+        initialSelectedResidentId={searchParams.residentId ?? ""}
+      />
+    );
   }
   const params = residentIds ? [residentIds.join(",")] : [];
-  const accessClause = residentIds ? "AND r.id = ANY(string_to_array($1, ',')::uuid[])" : "";
+  const accessClause = residentIds
+    ? "AND r.id = ANY(string_to_array($1, ',')::uuid[])"
+    : "";
   const [result, staff] = await Promise.all([
     getPool().query(
-    `SELECT r.id, r.resident_number, r.full_name, r.date_of_birth, r.gender,
+      `SELECT r.id, r.resident_number, r.full_name, r.date_of_birth, r.gender,
             r.admission_date, r.status, r.address, r.phone, r.emergency_contact,
             r.allergies, r.dietary_requirements, r.mobility_requirements,
             r.communication_preferences, r.support_needs, r.additional_notes,
@@ -77,40 +100,110 @@ export default async function ResidentsPage({ searchParams }: { searchParams: { 
      LEFT JOIN institutions i ON i.id = f.institution_id
      WHERE r.status != 'discharged' ${accessClause}
      ORDER BY r.full_name ASC`,
-    params
+      params,
     ),
     getPool().query(
       `SELECT u.id, u.full_name
        FROM users u JOIN roles role ON role.id = u.role_id
        WHERE u.status = 'active' AND role.name = 'staff'
-       ORDER BY u.full_name`
-    )
+       ORDER BY u.full_name`,
+    ),
   ]);
 
   const residents = result.rows.map((resident) => ({
     ...resident,
-    date_of_birth: resident.date_of_birth instanceof Date ? resident.date_of_birth.toISOString() : resident.date_of_birth,
-    admission_date: resident.admission_date instanceof Date ? resident.admission_date.toISOString() : resident.admission_date,
-    audit_entries: (resident.audit_entries || []).map((entry: { created_at: string | Date }) => ({
-      ...entry,
-      created_at: entry.created_at instanceof Date ? entry.created_at.toISOString() : String(entry.created_at)
-    })),
-    notes_entries: (resident.notes_entries || []).map((entry: { logged_at: string | Date }) => ({
-      ...entry,
-      logged_at: entry.logged_at instanceof Date ? entry.logged_at.toISOString() : String(entry.logged_at)
-    })),
-    care_plans: (resident.care_plans || []).map((plan: { effective_from: string | Date; review_date: string | Date | null; updated_at: string | Date }) => ({
-      ...plan,
-      effective_from: plan.effective_from instanceof Date ? plan.effective_from.toISOString() : String(plan.effective_from),
-      review_date: plan.review_date instanceof Date ? plan.review_date.toISOString() : plan.review_date,
-      updated_at: plan.updated_at instanceof Date ? plan.updated_at.toISOString() : String(plan.updated_at)
-    })),
-    assessments: (resident.assessments || []).map((assessment: { period_start: string | Date; period_end: string | Date; next_review_date: string | Date | null }) => ({
-      ...assessment,
-      period_start: assessment.period_start instanceof Date ? assessment.period_start.toISOString() : String(assessment.period_start),
-      period_end: assessment.period_end instanceof Date ? assessment.period_end.toISOString() : String(assessment.period_end),
-      next_review_date: assessment.next_review_date instanceof Date ? assessment.next_review_date.toISOString() : assessment.next_review_date
-    }))
+    date_of_birth:
+      resident.date_of_birth instanceof Date
+        ? resident.date_of_birth.toISOString()
+        : resident.date_of_birth,
+    admission_date:
+      resident.admission_date instanceof Date
+        ? resident.admission_date.toISOString()
+        : resident.admission_date,
+    audit_entries: (resident.audit_entries || []).map(
+      (entry: { created_at: string | Date }) => ({
+        ...entry,
+        created_at:
+          entry.created_at instanceof Date
+            ? entry.created_at.toISOString()
+            : String(entry.created_at),
+      }),
+    ),
+    notes_entries: (resident.notes_entries || []).map(
+      (entry: { logged_at: string | Date }) => ({
+        ...entry,
+        logged_at:
+          entry.logged_at instanceof Date
+            ? entry.logged_at.toISOString()
+            : String(entry.logged_at),
+      }),
+    ),
+    care_plans: (resident.care_plans || []).map(
+      (plan: {
+        effective_from: string | Date;
+        review_date: string | Date | null;
+        updated_at: string | Date;
+      }) => ({
+        ...plan,
+        effective_from:
+          plan.effective_from instanceof Date
+            ? plan.effective_from.toISOString()
+            : String(plan.effective_from),
+        review_date:
+          plan.review_date instanceof Date
+            ? plan.review_date.toISOString()
+            : plan.review_date,
+        updated_at:
+          plan.updated_at instanceof Date
+            ? plan.updated_at.toISOString()
+            : String(plan.updated_at),
+      }),
+    ),
+    assessments: (resident.assessments || []).map(
+      (assessment: {
+        period_start: string | Date;
+        period_end: string | Date;
+        next_review_date: string | Date | null;
+      }) => ({
+        ...assessment,
+        period_start:
+          assessment.period_start instanceof Date
+            ? assessment.period_start.toISOString()
+            : String(assessment.period_start),
+        period_end:
+          assessment.period_end instanceof Date
+            ? assessment.period_end.toISOString()
+            : String(assessment.period_end),
+        next_review_date:
+          assessment.next_review_date instanceof Date
+            ? assessment.next_review_date.toISOString()
+            : assessment.next_review_date,
+      }),
+    ),
   }));
-  return <ResidentWorkspace initialResidents={residents} staff={staff.rows} canManage={["super_admin", "administrator", "supervisor", "staff", "caregiver", "institution_admin"].includes(session.role)} canManageCarePlans={permissions.includes("care_plans.manage")} canAssign={permissions.includes("assignments.manage")} canViewInstitutions={["super_admin", "administrator"].includes(session.role)} canPrintNotes={["super_admin", "administrator", "institution_admin"].includes(session.role)} initialSelectedResidentId={searchParams.residentId ?? ""} />;
+  return (
+    <ResidentWorkspace
+      initialResidents={residents}
+      staff={staff.rows}
+      canManage={[
+        "super_admin",
+        "administrator",
+        "supervisor",
+        "staff",
+        "caregiver",
+        "institution_admin",
+      ].includes(session.role)}
+      canManageCarePlans={permissions.includes("care_plans.manage")}
+      canAssign={permissions.includes("assignments.manage")}
+      canViewInstitutions={["super_admin", "administrator"].includes(
+        session.role,
+      )}
+      canPrintNotes={[
+        "super_admin",
+        "administrator",
+        "institution_admin",
+      ].includes(session.role)}
+      initialSelectedResidentId={searchParams.residentId ?? ""}
+    />
+  );
 }
