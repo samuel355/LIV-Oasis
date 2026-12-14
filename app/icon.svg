@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title>LIV Oasis</title>
+  <defs>
+    <linearGradient id="background" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102d46"/>
+      <stop offset="1" stop-color="#02cde1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="19" fill="url(#background)"/>
+  <path d="M22 18v27h19" fill="none" stroke="#baf2e4" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <circle cx="48" cy="48" r="13" fill="none" stroke="#78edf6" stroke-width="2.5" opacity=".8"/>
+</svg>

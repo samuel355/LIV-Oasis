@@ -16,8 +16,19 @@ type ResidentInput = {
   allergies?: string;
   dietaryRequirements?: string;
   mobilityRequirements?: string;
+  communicationPreferences?: string;
   supportNeeds?: string;
   additionalNotes?: string;
+  pronouns?: string;
+  carSeatType?: string;
+  medicationsSummary?: string;
+  pharmacyName?: string;
+  pharmacyContact?: string;
+  mealPlan?: string;
+  sleepingHabits?: string;
+  toiletingSupport?: string;
+  schoolName?: string;
+  schoolGrade?: string;
 };
 
 export async function GET(request: Request) {
@@ -44,7 +55,10 @@ export async function GET(request: Request) {
   const result = await getPool().query(
     `SELECT r.id, r.resident_number, r.full_name, r.date_of_birth, r.gender,
             r.admission_date, r.status, r.address, r.phone, r.emergency_contact,
-            r.allergies, r.dietary_requirements, r.additional_notes
+            r.allergies, r.dietary_requirements, r.additional_notes,
+            r.photograph_url, r.pronouns, r.car_seat_type, r.medications_summary,
+            r.pharmacy_name, r.pharmacy_contact, r.meal_plan, r.sleeping_habits,
+            r.toileting_support, r.school_name, r.school_grade
      FROM residents r
      WHERE ${clauses.join(" AND ")}
      ORDER BY r.full_name ASC`,
@@ -72,12 +86,22 @@ export async function PATCH(request: Request) {
        gender = NULLIF($4, ''), admission_date = NULLIF($5, '')::date, address = NULLIF($6, ''),
        phone = NULLIF($7, ''), emergency_contact = NULLIF($8, ''), allergies = NULLIF($9, ''),
        dietary_requirements = NULLIF($10, ''), mobility_requirements = NULLIF($11, ''),
-       support_needs = NULLIF($12, ''), additional_notes = NULLIF($13, ''),
-       updated_by = $14, updated_at = now() WHERE id = $15 RETURNING id`,
+       communication_preferences = NULLIF($12, ''), support_needs = NULLIF($13, ''),
+       additional_notes = NULLIF($14, ''), pronouns = NULLIF($15, ''),
+       car_seat_type = NULLIF($16, ''), medications_summary = NULLIF($17, ''),
+       pharmacy_name = NULLIF($18, ''), pharmacy_contact = NULLIF($19, ''),
+       meal_plan = NULLIF($20, ''), sleeping_habits = NULLIF($21, ''),
+       toileting_support = NULLIF($22, ''), school_name = NULLIF($23, ''),
+       school_grade = NULLIF($24, ''), updated_by = $25, updated_at = now()
+       WHERE id = $26 RETURNING id`,
       [residentNumber, fullName, body.dateOfBirth ?? "", body.gender ?? "", body.admissionDate ?? "",
         body.address ?? "", body.phone ?? "", body.emergencyContact ?? "", body.allergies ?? "",
-        body.dietaryRequirements ?? "", body.mobilityRequirements ?? "", body.supportNeeds ?? "",
-        body.additionalNotes ?? "", session.id, body.id]
+        body.dietaryRequirements ?? "", body.mobilityRequirements ?? "",
+        body.communicationPreferences ?? "", body.supportNeeds ?? "", body.additionalNotes ?? "",
+        body.pronouns ?? "", body.carSeatType ?? "", body.medicationsSummary ?? "",
+        body.pharmacyName ?? "", body.pharmacyContact ?? "", body.mealPlan ?? "",
+        body.sleepingHabits ?? "", body.toiletingSupport ?? "", body.schoolName ?? "",
+        body.schoolGrade ?? "", session.id, body.id]
     );
     if (!result.rowCount) return NextResponse.json({ error: "Resident not found" }, { status: 404 });
     await getPool().query(

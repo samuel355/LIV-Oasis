@@ -11,10 +11,12 @@ export async function GET(request: Request, context: { params: { id: string } })
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const result = await getPool().query<{ entity_type: string; entity_id: string; bucket_name: string; object_key: string; file_name: string }>(
-    `SELECT entity_type, entity_id, bucket_name, object_key, file_name
-     FROM documents
-     WHERE id = $1 AND status = 'uploaded'`,
-    [context.params.id]
+    `SELECT d.entity_type, d.entity_id, d.bucket_name, d.object_key, d.file_name
+     FROM documents d
+     LEFT JOIN policies_procedures p ON p.id = d.entity_id AND d.entity_type = 'policy'
+     WHERE d.id = $1 AND d.status = 'uploaded'
+       AND (d.entity_type <> 'policy' OR p.institution_id = $2)`,
+    [context.params.id, session.institutionId]
   );
   const document = result.rows[0];
   if (!document) return NextResponse.json({ error: "Document not found" }, { status: 404 });
@@ -58,8 +60,11 @@ export async function PATCH(request: Request, context: { params: { id: string } 
   if (!body.status) return NextResponse.json({ error: "Upload status is required" }, { status: 400 });
   const result = await getPool().query(
     `UPDATE documents SET status = $1, uploaded_at = CASE WHEN $1 = 'uploaded' THEN now() ELSE uploaded_at END
-     WHERE id = $2 AND uploaded_by = $3 RETURNING id`,
-    [body.status, context.params.id, session.id]
+     WHERE id = $2 AND uploaded_by = $3
+       AND (entity_type <> 'policy' OR EXISTS (
+         SELECT 1 FROM policies_procedures p WHERE p.id = documents.entity_id AND p.institution_id = $4
+       )) RETURNING id`,
+    [body.status, context.params.id, session.id, session.institutionId]
   );
   if (!result.rowCount) return NextResponse.json({ error: "Document not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
@@ -71,8 +76,11 @@ export async function DELETE(request: Request, context: { params: { id: string }
   const permissions = await getUserPermissions(session.id);
   if (!permissions.includes("policies.manage")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const result = await getPool().query<{ bucket_name: string; object_key: string }>(
-    "SELECT bucket_name, object_key FROM documents WHERE id = $1 AND entity_type = 'policy' AND status = 'uploaded'",
-    [context.params.id]
+    `SELECT d.bucket_name, d.object_key
+     FROM documents d JOIN policies_procedures p ON p.id = d.entity_id
+     WHERE d.id = $1 AND d.entity_type = 'policy' AND d.status = 'uploaded'
+       AND p.institution_id = $2`,
+    [context.params.id, session.institutionId]
   );
   if (!result.rows[0]) return NextResponse.json({ error: "Policy document not found" }, { status: 404 });
   try {

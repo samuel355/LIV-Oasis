@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     if (body.mimeType !== "application/pdf" || !body.fileName.toLowerCase().endsWith(".pdf")) {
       return NextResponse.json({ error: "Policy resources must be PDF files" }, { status: 415 });
     }
-    const policy = await getPool().query("SELECT id FROM policies_procedures WHERE id = $1", [body.entityId]);
+    const policy = await getPool().query("SELECT id FROM policies_procedures WHERE id = $1 AND institution_id = $2", [body.entityId, session.institutionId]);
     if (!policy.rowCount) return NextResponse.json({ error: "Policy not found" }, { status: 404 });
   }
   if (body.entityType === "resident") {

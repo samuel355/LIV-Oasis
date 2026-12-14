@@ -10,6 +10,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:create-admin": "node scripts/create-admin.mjs",
     "db:seed-demo": "node scripts/seed-demo.mjs",
+    "db:seed-residents": "node scripts/seed-residents.mjs",
     "db:move-to-alberta": "node scripts/move-to-alberta.mjs",
     "policies:import-r2": "node scripts/import-policies-to-r2.mjs"
   },

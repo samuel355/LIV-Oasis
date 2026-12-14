@@ -6,6 +6,7 @@ import { formatDateTimeInput } from "@/lib/date-format";
 import SearchableSelect from "@/app/components/searchable-select";
 import ClientDate from "@/app/components/client-date";
 import RichTextEditor from "@/app/components/rich-text-editor";
+import ConfirmDialog from "@/app/components/confirm-dialog";
 
 type Resident = { id: string; resident_number: string; full_name: string };
 type AuditEntry = { action: string; actor: string | null; created_at: string };
@@ -42,6 +43,7 @@ export default function IncidentWorkspace({ residents, initialIncidents, canMana
   const [saving, setSaving] = useState(false);
   const [openActionsId, setOpenActionsId] = useState("");
   const [actionMenuPosition, setActionMenuPosition] = useState<{ top: number; left: number; above: boolean } | null>(null);
+  const [confirmDeleteIncident, setConfirmDeleteIncident] = useState<Incident | null>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,7 +106,6 @@ export default function IncidentWorkspace({ residents, initialIncidents, canMana
   }
 
   async function deleteIncident(incident: Incident) {
-    if (!window.confirm(`Delete ${incident.incident_reference}? This cannot be undone.`)) return;
     setSaving(true);
     setError("");
     const response = await fetch("/api/incidents", {
@@ -146,13 +147,14 @@ export default function IncidentWorkspace({ residents, initialIncidents, canMana
                   <td><ClientDate value={incident.occurred_at} /></td>
                   <td><span className="table-sub">Added by {incident.reporter_name || "Unknown"} · <ClientDate value={incident.created_at} /></span>{edits[0] && <span className="table-sub">Edited by {edits[0].actor || "Unknown"} · <ClientDate value={edits[0].created_at} /></span>}</td>
                   <td><span className="status-pill warn">{String(incident.status || "submitted").replaceAll("_", " ")}</span></td>
-                  {(canManage || canExport) && <td><div className="action-menu" ref={openActionsId === incident.id ? actionsRef : undefined}><button type="button" className="action-menu-trigger" aria-expanded={openActionsId === incident.id} onClick={(event) => { if (openActionsId === incident.id) { setOpenActionsId(""); setActionMenuPosition(null); return; } const rect = event.currentTarget.getBoundingClientRect(); const menuHeight = 190; const above = rect.bottom + menuHeight > window.innerHeight && rect.top > menuHeight; setOpenActionsId(incident.id); setActionMenuPosition({ top: above ? rect.top - 6 : rect.bottom + 6, left: Math.max(8, Math.min(rect.right - 175, window.innerWidth - 183)), above }); }}><span className="action-menu-dots">•••</span><span>Actions</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>{openActionsId === incident.id && actionMenuPosition && <div className="action-menu-popover action-menu-popover-fixed" role="menu" style={{ top: actionMenuPosition.top, left: actionMenuPosition.left, transform: actionMenuPosition.above ? "translateY(-100%)" : undefined }}>{canManage && <><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); openEdit(incident); }}><ActionIcon type="edit" />Edit incident</button><button type="button" role="menuitem" className="danger-text" onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); void deleteIncident(incident); }} disabled={saving}><ActionIcon type="trash" />Delete incident</button></>}{canExport && <><a role="menuitem" href={`/api/exports/incidents/${incident.id}?view=1`} target="_blank" rel="noreferrer" onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); }}><ActionIcon type="view" />View PDF</a><a role="menuitem" href={`/api/exports/incidents/${incident.id}`} onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); }}><ActionIcon type="download" />Download PDF</a></>}</div>}</div></td>}
+                  {(canManage || canExport) && <td><div className="action-menu" ref={openActionsId === incident.id ? actionsRef : undefined}><button type="button" className="action-menu-trigger" aria-expanded={openActionsId === incident.id} onClick={(event) => { if (openActionsId === incident.id) { setOpenActionsId(""); setActionMenuPosition(null); return; } const rect = event.currentTarget.getBoundingClientRect(); const menuHeight = 190; const above = rect.bottom + menuHeight > window.innerHeight && rect.top > menuHeight; setOpenActionsId(incident.id); setActionMenuPosition({ top: above ? rect.top - 6 : rect.bottom + 6, left: Math.max(8, Math.min(rect.right - 175, window.innerWidth - 183)), above }); }}><span className="action-menu-dots">•••</span><span>Actions</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>{openActionsId === incident.id && actionMenuPosition && <div className="action-menu-popover action-menu-popover-fixed" role="menu" style={{ top: actionMenuPosition.top, left: actionMenuPosition.left, transform: actionMenuPosition.above ? "translateY(-100%)" : undefined }}>{canManage && <><button type="button" role="menuitem" onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); openEdit(incident); }}><ActionIcon type="edit" />Edit incident</button><button type="button" role="menuitem" className="danger-text" onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); setConfirmDeleteIncident(incident); }} disabled={saving}><ActionIcon type="trash" />Delete incident</button></>}{canExport && <><a role="menuitem" href={`/api/exports/incidents/${incident.id}?view=1`} target="_blank" rel="noreferrer" onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); }}><ActionIcon type="view" />View PDF</a><a role="menuitem" href={`/api/exports/incidents/${incident.id}`} onClick={() => { setOpenActionsId(""); setActionMenuPosition(null); }}><ActionIcon type="download" />Download PDF</a></>}</div>}</div></td>}
                 </tr>;
               })}
             </tbody></table></div>
           </section>
         </div>
       </section>
+      <ConfirmDialog open={Boolean(confirmDeleteIncident)} title="Delete incident?" message={confirmDeleteIncident ? `${confirmDeleteIncident.incident_reference} will be permanently deleted.` : ""} onCancel={() => setConfirmDeleteIncident(null)} onConfirm={async () => { const incident = confirmDeleteIncident; if (incident) await deleteIncident(incident); setConfirmDeleteIncident(null); }} />
     </main>
   );
 }

@@ -37,5 +37,5 @@ export default async function MedicationsPage() {
       residentIds ? [residentIds.join(","), monthStart.toISOString(), monthEnd.toISOString()] : [monthStart.toISOString(), monthEnd.toISOString()]
     )
   ]);
-  return <MedicationWorkspace initialDate={new Date().toISOString()} residents={residents.rows} initialMedications={medications.rows} initialAdministrations={administrations.rows} canManage={permissions.includes("medications.manage")} canAdminister={permissions.includes("medications.administer") || permissions.includes("medications.manage")} />;
+  return <MedicationWorkspace initialDate={new Date().toISOString()} userFullName={session.fullName} residents={residents.rows} initialMedications={medications.rows} initialAdministrations={administrations.rows} canManage={permissions.includes("medications.manage")} canAdminister={permissions.includes("medications.administer") || permissions.includes("medications.manage")} />;
 }

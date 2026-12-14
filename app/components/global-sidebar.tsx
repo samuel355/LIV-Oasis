@@ -15,6 +15,7 @@ const allLinks = [
   ["Incident Reports", "/incidents", "alert"],
   ["Behaviour Tracking", "/behaviour", "heart"],
   ["Progress Reports", "/progress-reports", "chart"],
+  ["Cultural & Community Blog", "/community-events", "calendar"],
   ["Policies & Procedures", "/policies", "clipboard"],
   ["Payroll", "#", "briefcase"],
   ["Reports & Audit", "/reports", "chart"],
@@ -29,6 +30,7 @@ const staffLinks = [
   ["Incident Reports", "/incidents", "alert"],
   ["Behaviour Tracking", "/behaviour", "heart"],
   ["Progress Reports", "/progress-reports", "chart"],
+  ["Cultural & Community Blog", "/community-events", "calendar"],
   ["Policies & Procedures", "/policies", "clipboard"]
 ];
 

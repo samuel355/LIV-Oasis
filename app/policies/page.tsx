@@ -19,10 +19,10 @@ export default async function PoliciesPage() {
      FROM policies_procedures p
      LEFT JOIN documents d
        ON d.entity_type = 'policy' AND d.entity_id = p.id AND d.status = 'uploaded'
-     WHERE p.is_published = true OR $1 = true
+     WHERE p.institution_id = $1 AND (p.is_published = true OR $2 = true)
      GROUP BY p.id
      ORDER BY p.display_order, p.title`,
-    [permissions.includes("policies.manage")]
+    [session.institutionId, permissions.includes("policies.manage")]
   );
   return <PoliciesWorkspace initialPolicies={result.rows} canManage={permissions.includes("policies.manage")} />;
 }
