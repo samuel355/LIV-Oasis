@@ -8,7 +8,7 @@ export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const result = await getPool().query(
-    `SELECT e.*, creator.full_name AS creator_name
+    `SELECT e.*, creator.full_name AS creator_name, creator.email AS creator_email
      FROM community_events e LEFT JOIN users creator ON creator.id = e.created_by
      WHERE e.institution_id = $1 ORDER BY e.event_date DESC, e.created_at DESC`,
     [session.institutionId]
