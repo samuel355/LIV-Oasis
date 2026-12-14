@@ -1,4 +1,4 @@
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
@@ -88,4 +88,65 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
+}
+
+export async function DELETE(request: Request) {
+    const session = await getSession();
+    if (!session)
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const imageId = new URL(request.url).searchParams.get("id");
+    if (!imageId)
+      return NextResponse.json({ error: "Image is required" }, { status: 400 });
+
+    const image = await getPool().query<{
+      image_key: string | null;
+      event_id: string;
+      cover_image_key: string | null;
+    }>(
+      `SELECT image.image_key, image.event_id, event.cover_image_key
+       FROM community_event_images image
+       JOIN community_events event ON event.id = image.event_id
+       WHERE image.id = $1 AND event.institution_id = $2`,
+      [imageId, session.institutionId],
+    );
+    if (!image.rowCount)
+      return NextResponse.json({ error: "Image not found" }, { status: 404 });
+
+    try {
+      const { image_key: imageKey, event_id: eventId } = image.rows[0];
+      if (imageKey) {
+        const storage = getStorageConfig();
+        await storage.client.send(
+          new DeleteObjectCommand({ Bucket: storage.bucket, Key: imageKey }),
+        );
+      }
+      await getPool().query("DELETE FROM community_event_images WHERE id = $1", [
+        imageId,
+      ]);
+      if (imageKey && imageKey === image.rows[0].cover_image_key) {
+        const nextImage = await getPool().query<{ image_key: string | null; image_url: string }>(
+          `SELECT image_key, image_url FROM community_event_images
+           WHERE event_id = $1 ORDER BY sort_order, created_at LIMIT 1`,
+          [eventId],
+        );
+        await getPool().query(
+          `UPDATE community_events
+           SET cover_image_key = $1, cover_image_url = $2, updated_at = now()
+           WHERE id = $3 AND institution_id = $4`,
+          [
+            nextImage.rows[0]?.image_key ?? null,
+            nextImage.rows[0]?.image_url ?? null,
+            eventId,
+            session.institutionId,
+          ],
+        );
+      }
+      return NextResponse.json({ ok: true });
+    } catch (error) {
+      console.error("Community image deletion failed", error);
+      return NextResponse.json(
+        { error: "Unable to delete image" },
+        { status: 503 },
+      );
+    }
 }

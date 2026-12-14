@@ -1,6 +1,12 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import {
+  ChangeEvent,
+  FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import ClientDate from "@/app/components/client-date";
@@ -8,6 +14,7 @@ import ActionToast from "@/app/components/action-toast";
 import TableActionMenu from "@/app/components/table-action-menu";
 
 type EventRecord = Record<string, string | null> & { id: string };
+type ExistingImage = { id: string; image_url: string };
 
 export default function CommunityEventsWorkspace({
   initialEvents,
@@ -25,6 +32,8 @@ export default function CommunityEventsWorkspace({
   const [editing, setEditing] = useState<EventRecord | null>(null);
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [existingImages, setExistingImages] = useState<ExistingImage[]>([]);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [confirmId, setConfirmId] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -34,7 +43,22 @@ export default function CommunityEventsWorkspace({
   function openEditor(event: EventRecord = { id: "" }) {
     setEditing(event);
     setImages([]);
-    setImagePreviews(event.cover_image_url ? [event.cover_image_url] : []);
+    const rawImages = (event as EventRecord & { images?: unknown }).images;
+    const galleryImages = Array.isArray(rawImages)
+      ? rawImages.filter(
+          (image): image is ExistingImage =>
+            Boolean(
+              image &&
+                typeof image === "object" &&
+                "id" in image &&
+                "image_url" in image &&
+                typeof image.id === "string" &&
+                typeof image.image_url === "string",
+            ),
+        )
+      : [];
+    setExistingImages(galleryImages);
+    setImagePreviews([]);
     setError("");
   }
 
@@ -51,8 +75,35 @@ export default function CommunityEventsWorkspace({
 
   function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files || []);
-    setImages(files);
-    setImagePreviews(files.map((file) => URL.createObjectURL(file)));
+    setImages((current) => [...current, ...files]);
+    setImagePreviews((current) => [
+      ...current,
+      ...files.map((file) => URL.createObjectURL(file)),
+    ]);
+    event.target.value = "";
+  }
+
+  function removeSelectedImage(index: number) {
+    URL.revokeObjectURL(imagePreviews[index]);
+    setImages((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    setImagePreviews((current) =>
+      current.filter((_, itemIndex) => itemIndex !== index),
+    );
+  }
+
+  async function removeExistingImage(imageId: string) {
+    const response = await fetch(
+      `/api/community-events/image?id=${encodeURIComponent(imageId)}`,
+      { method: "DELETE" },
+    );
+    if (!response.ok) {
+      const result = (await response.json()) as { error?: string };
+      setError(result.error ?? "Unable to delete image");
+      return;
+    }
+    setExistingImages((current) =>
+      current.filter((image) => image.id !== imageId),
+    );
   }
 
   async function uploadImages(eventId: string) {
@@ -108,6 +159,7 @@ export default function CommunityEventsWorkspace({
       if (eventId && images.length) await uploadImages(eventId);
       setEditing(null);
       setImages([]);
+      setExistingImages([]);
       setNotice(
         editing?.id
           ? "Community post updated successfully."
@@ -382,25 +434,64 @@ export default function CommunityEventsWorkspace({
                 <label className="full-span blog-image-input">
                   Post images
                   <input
+                    ref={imageInputRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
                     multiple
                     onChange={chooseImage}
                   />
-                  <small>
-                    Select multiple images · JPG, PNG, WEBP, or GIF · maximum 10
-                    MB each
-                  </small>
-                  {imagePreviews.length > 0 && (
+                  <small>JPG, PNG, WEBP, or GIF · maximum 10 MB each</small>
+                  {(existingImages.length > 0 || imagePreviews.length > 0) && (
                     <div className="blog-image-previews">
-                      {imagePreviews.map((preview) => (
-                        <img
-                          src={preview}
-                          alt="Selected preview"
-                          key={preview}
-                        />
+                      {existingImages.map((image) => (
+                        <div className="blog-image-preview-card" key={image.id}>
+                          <img src={image.image_url} alt="Post image" />
+                          <button
+                            type="button"
+                            className="blog-image-remove"
+                            onClick={() => removeExistingImage(image.id)}
+                            aria-label="Delete image"
+                            disabled={saving}
+                          >
+                            ×
+                          </button>
+                        </div>
                       ))}
+                      {imagePreviews.map((preview, index) => (
+                        <div className="blog-image-preview-card" key={preview}>
+                          <img src={preview} alt="Selected preview" />
+                          <button
+                            type="button"
+                            className="blog-image-remove"
+                            onClick={() => removeSelectedImage(index)}
+                            aria-label="Remove selected image"
+                            disabled={saving}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        className="blog-image-add"
+                        onClick={() => imageInputRef.current?.click()}
+                        disabled={saving}
+                        aria-label="Add another image"
+                      >
+                        <span>+</span>
+                        <small>Add image</small>
+                      </button>
                     </div>
+                  )}
+                  {existingImages.length === 0 && imagePreviews.length === 0 && (
+                    <button
+                      type="button"
+                      className="blog-image-add blog-image-add-empty"
+                      onClick={() => imageInputRef.current?.click()}
+                      disabled={saving}
+                    >
+                      <span>+</span> Add images
+                    </button>
                   )}
                 </label>
               </div>
