@@ -14,7 +14,8 @@ import ActionToast from "@/app/components/action-toast";
 import TableActionMenu from "@/app/components/table-action-menu";
 
 type EventRecord = Record<string, string | null> & { id: string };
-type ExistingImage = { id: string; image_url: string };
+type ExistingImage = { id: string; image_url: string; deletable?: boolean };
+const MAX_IMAGES_PER_POST = 5;
 
 export default function CommunityEventsWorkspace({
   initialEvents,
@@ -57,6 +58,16 @@ export default function CommunityEventsWorkspace({
             ),
         )
       : [];
+    if (
+      event.cover_image_url &&
+      !galleryImages.some((image) => image.image_url === event.cover_image_url)
+    ) {
+      galleryImages.unshift({
+        id: `cover-${event.id}`,
+        image_url: event.cover_image_url,
+        deletable: false,
+      });
+    }
     setExistingImages(galleryImages);
     setImagePreviews([]);
     setError("");
@@ -74,7 +85,16 @@ export default function CommunityEventsWorkspace({
   }, [events, pathname, searchParams]);
 
   function chooseImage(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || []);
+    const availableSlots =
+      MAX_IMAGES_PER_POST - existingImages.length - images.length;
+    const files = Array.from(event.target.files || []).slice(0, availableSlots);
+    if (files.length < (event.target.files?.length ?? 0)) {
+      setError(`A blog post can have a maximum of ${MAX_IMAGES_PER_POST} images`);
+    }
+    if (!files.length) {
+      event.target.value = "";
+      return;
+    }
     setImages((current) => [...current, ...files]);
     setImagePreviews((current) => [
       ...current,
@@ -92,6 +112,8 @@ export default function CommunityEventsWorkspace({
   }
 
   async function removeExistingImage(imageId: string) {
+    const existingImage = existingImages.find((image) => image.id === imageId);
+    if (!existingImage?.deletable) return;
     const response = await fetch(
       `/api/community-events/image?id=${encodeURIComponent(imageId)}`,
       { method: "DELETE" },
@@ -446,15 +468,17 @@ export default function CommunityEventsWorkspace({
                       {existingImages.map((image) => (
                         <div className="blog-image-preview-card" key={image.id}>
                           <img src={image.image_url} alt="Post image" />
-                          <button
-                            type="button"
-                            className="blog-image-remove"
-                            onClick={() => removeExistingImage(image.id)}
-                            aria-label="Delete image"
-                            disabled={saving}
-                          >
-                            ×
-                          </button>
+                          {image.deletable !== false && (
+                            <button
+                              type="button"
+                              className="blog-image-remove"
+                              onClick={() => removeExistingImage(image.id)}
+                              aria-label="Delete image"
+                              disabled={saving}
+                            >
+                              ×
+                            </button>
+                          )}
                         </div>
                       ))}
                       {imagePreviews.map((preview, index) => (
@@ -475,11 +499,20 @@ export default function CommunityEventsWorkspace({
                         type="button"
                         className="blog-image-add"
                         onClick={() => imageInputRef.current?.click()}
-                        disabled={saving}
+                        disabled={
+                          saving ||
+                          existingImages.length + imagePreviews.length >=
+                            MAX_IMAGES_PER_POST
+                        }
                         aria-label="Add another image"
                       >
                         <span>+</span>
-                        <small>Add image</small>
+                        <small>
+                          {existingImages.length + imagePreviews.length >=
+                          MAX_IMAGES_PER_POST
+                            ? "Maximum reached"
+                            : "Add image"}
+                        </small>
                       </button>
                     </div>
                   )}

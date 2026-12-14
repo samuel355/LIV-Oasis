@@ -6,6 +6,7 @@ import { getPool } from "@/lib/db";
 import { getStorageConfig } from "@/lib/storage";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGES_PER_POST = 5;
 const allowedTypes = new Set([
   "image/jpeg",
   "image/png",
@@ -33,14 +34,32 @@ export async function POST(request: Request) {
       { error: "Use a JPG, PNG, WEBP, or GIF image up to 10 MB" },
       { status: 415 },
     );
-  const event = await getPool().query(
-    "SELECT id FROM community_events WHERE id = $1 AND institution_id = $2",
+  const event = await getPool().query<{
+    id: string;
+    cover_image_url: string | null;
+    gallery_count: number;
+    has_cover_record: boolean;
+  }>(
+    `SELECT e.id, e.cover_image_url, COUNT(image.id)::int AS gallery_count,
+            COALESCE(bool_or(image.image_url = e.cover_image_url), false) AS has_cover_record
+     FROM community_events e
+     LEFT JOIN community_event_images image ON image.event_id = e.id
+     WHERE e.id = $1 AND e.institution_id = $2
+     GROUP BY e.id`,
     [body.eventId, session.institutionId],
   );
   if (!event.rowCount)
     return NextResponse.json(
       { error: "Community post not found" },
       { status: 404 },
+    );
+  const currentImageCount =
+    event.rows[0].gallery_count +
+    (event.rows[0].cover_image_url && !event.rows[0].has_cover_record ? 1 : 0);
+  if (currentImageCount >= MAX_IMAGES_PER_POST)
+    return NextResponse.json(
+      { error: `A blog post can have a maximum of ${MAX_IMAGES_PER_POST} images` },
+      { status: 409 },
     );
   try {
     const storage = getStorageConfig();
