@@ -10,7 +10,7 @@ export type TableAction = {
   danger?: boolean;
 };
 
-export default function TableActionMenu({ actions }: { actions: TableAction[] }) {
+export default function TableActionMenu({ actions, compact = false }: { actions: TableAction[]; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number; above: boolean } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -41,8 +41,8 @@ export default function TableActionMenu({ actions }: { actions: TableAction[] })
 
   return <div className="action-menu" ref={ref}>
     <button type="button" className="action-menu-trigger" aria-expanded={open} onClick={toggle}>
-      <span className="action-menu-dots">•••</span><span>Actions</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      <span className="action-menu-dots" aria-hidden="true">•••</span>{!compact && <span>Actions</span>}
+      {!compact && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>}
     </button>
     {open && position && typeof document !== "undefined" && createPortal(
       <div className="action-menu-popover action-menu-popover-fixed" role="menu" onMouseDown={(event) => event.stopPropagation()} style={{ top: position.top, left: position.left, transform: position.above ? "translateY(-100%)" : undefined }}>

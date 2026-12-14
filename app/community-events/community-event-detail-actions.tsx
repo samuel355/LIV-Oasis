@@ -29,7 +29,7 @@ export default function CommunityEventDetailActions({ eventId, canEdit, canAdmin
         { label: "Print", onSelect: () => window.print() },
         { label: "Delete", danger: true, onSelect: () => setConfirmOpen(true) }
       ] : [])
-    ]} />
+    ]} compact />
     <ConfirmDialog
       open={confirmOpen}
       title="Delete blog post?"
