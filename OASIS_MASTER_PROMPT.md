@@ -1,11 +1,11 @@
 # LIV Oasis – GROUP HOME STAFF DOCUMENTATION & INCIDENT REPORTING SYSTEM
 
 > Product identity: **LIV Oasis**  
-> Organization: **Oasis Living Health Services**
+> Organization: **Oasis Care Services**
 
 ## Project objective
 
-Build a complete, modern, secure, web-based Group Home Management System for Oasis Living Health Services. Replace paper group home logbooks with a centralized digital platform for resident care, staff management, medication logs, incident reporting, house operations, and management reporting.
+Build a complete, modern, secure, web-based Group Home Management System for Oasis Care Services. Replace paper group home logbooks with a centralized digital platform for resident care, staff management, medication logs, incident reporting, house operations, and management reporting.
 
 This must be a functional, database-driven application with authentication, role-based access, forms, search, filtering, reporting, responsive layouts, and real persistence. Do not build a static visual prototype, use fake dashboard statistics, or leave non-functional buttons and simulated database operations. LIV must support continuous communication between morning (7:00 AM–3:00 PM), afternoon (3:00 PM–11:00 PM), and overnight (11:00 PM–7:00 AM) staff.
 

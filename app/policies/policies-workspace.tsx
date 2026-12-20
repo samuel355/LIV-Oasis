@@ -32,7 +32,8 @@ type DeleteConfirmation = {
 const POLICY_HEADINGS = [
   "Client Rights, Safety and Service Delivery",
   "Human Resources and Volunteers",
-  "OLHS Operations, Finance and Governance",
+  "OCS Checklists",
+  "OCS Operations, Finance and Governance",
   "Privacy, Confidentiality, Recordkeeping",
   "Workplace Health, Safety and Risk Management",
 ];

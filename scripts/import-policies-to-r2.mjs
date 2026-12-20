@@ -2,12 +2,16 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import dotenv from "dotenv";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  DeleteObjectCommand,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 import pg from "pg";
 
 const { Pool } = pg;
 dotenv.config({ path: ".env.local" });
-const root = path.resolve("OLHS Policies and Procedures");
+const root = path.resolve("OCS Policies and Procedures");
 const headings = [
   {
     title: "Client Rights, Safety and Service Delivery",
@@ -18,8 +22,12 @@ const headings = [
     folder: "Human Resources and Volunteers",
   },
   {
-    title: "OLHS Operations, Finance and Governance",
-    folder: "OLHS Operations, Finance and Governance",
+    title: "OCS Checklists",
+    folder: "OCS Checklist-",
+  },
+  {
+    title: "OCS Operations, Finance and Governance",
+    folder: "OCS Operations, Finance and Governance",
   },
   {
     title: "Privacy, Confidentiality, Recordkeeping",
@@ -75,21 +83,53 @@ const admin = await pool.query(
 );
 if (!admin.rows[0])
   throw new Error("An active super administrator or administrator is required");
+const institution = await pool.query(
+  "SELECT id FROM institutions WHERE slug = 'liv-oasis' AND status = 'active' LIMIT 1",
+);
+if (!institution.rows[0])
+  throw new Error("The LIV Oasis institution does not exist");
+
+async function clearPolicyDocuments(policyId) {
+  const existing = await pool.query(
+    `SELECT id, bucket_name, object_key
+     FROM documents
+     WHERE entity_type = 'policy' AND entity_id = $1`,
+    [policyId],
+  );
+  for (const document of existing.rows) {
+    if (document.bucket_name && document.object_key) {
+      await store.client.send(
+        new DeleteObjectCommand({
+          Bucket: document.bucket_name,
+          Key: document.object_key,
+        }),
+      );
+    }
+  }
+  await pool.query(
+    "DELETE FROM documents WHERE entity_type = 'policy' AND entity_id = $1",
+    [policyId],
+  );
+}
 
 for (let index = 0; index < headings.length; index += 1) {
   const heading = headings[index];
   const folder = path.join(root, heading.folder);
   const existing = await pool.query(
-    "SELECT id FROM policies_procedures WHERE title = $1 LIMIT 1",
-    [heading.title],
+    "SELECT id FROM policies_procedures WHERE title = $1 AND institution_id = $2 LIMIT 1",
+    [heading.title, institution.rows[0].id],
   );
   const policy =
     existing.rows[0] ??
     (
       await pool.query(
-        `INSERT INTO policies_procedures (title, category, summary, content, display_order, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        `INSERT INTO policies_procedures (
+          institution_id, title, category, summary, content, display_order, created_by
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING id`,
         [
+          institution.rows[0].id,
           heading.title,
           heading.title,
           `Official ${heading.title} policies and procedures.`,
@@ -99,15 +139,11 @@ for (let index = 0; index < headings.length; index += 1) {
         ],
       )
     ).rows[0];
+  await clearPolicyDocuments(policy.id);
   const files = (await readdir(folder)).filter((file) =>
     file.toLowerCase().endsWith(".pdf"),
   );
   for (const fileName of files) {
-    const already = await pool.query(
-      "SELECT id FROM documents WHERE entity_type = 'policy' AND entity_id = $1 AND file_name = $2 LIMIT 1",
-      [policy.id, fileName],
-    );
-    if (already.rows[0]) continue;
     const filePath = path.join(folder, fileName);
     const fileStat = await stat(filePath);
     const objectKey = `policy/${policy.id}/${crypto.randomUUID()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;

@@ -1,6 +1,6 @@
 # LIV Oasis
 
-LIV Oasis is the Oasis Living Health Services group home staff documentation and incident reporting system.
+LIV Oasis is the Oasis Care Services group home staff documentation and incident reporting system.
 
 ## Local setup
 

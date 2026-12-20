@@ -45,7 +45,7 @@ export default async function AccountPage() {
           <div className="brand-mark">O</div>
           <div>
             <strong>OASIS</strong>
-            <span>Living Health Services</span>
+            <span>Oasis Care Services</span>
           </div>
         </div>
         <nav className="nav-list">

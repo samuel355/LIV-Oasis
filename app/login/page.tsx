@@ -6,7 +6,7 @@ export default function LoginPage() {
     <main className="login-shell">
       <section className="login-brand">
         <LivLogo />
-        <span className="eyebrow">Living Health Services</span>
+        <span className="eyebrow">Oasis Care Services</span>
         <h1>Care documentation, made clear.</h1>
         <p>
           A secure workspace for resident care, staff coordination, and house
