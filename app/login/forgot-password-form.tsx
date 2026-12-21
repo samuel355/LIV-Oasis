@@ -106,13 +106,13 @@ export default function ForgotPasswordForm() {
             <input
               type="password"
               autoComplete="new-password"
-              minLength={10}
+              minLength={8}
               required
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
             />
           </label>
-          <p className="login-muted">Use at least 10 characters.</p>
+          <p className="login-muted">Use at least 8 characters.</p>
         </>
       )}
       {message && (

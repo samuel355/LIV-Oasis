@@ -23,12 +23,12 @@ export async function POST(request: Request) {
     !email ||
     !resetToken ||
     !body.newPassword ||
-    body.newPassword.length < 10
+    body.newPassword.length < 8
   ) {
     return NextResponse.json(
       {
         error:
-          "A valid reset token and a new password of at least 10 characters are required",
+          "A valid reset token and a new password of at least 8 characters are required",
       },
       { status: 400 },
     );

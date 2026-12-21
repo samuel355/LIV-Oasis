@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession, getUserPermissions } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getAuthorizedResidentIds } from "@/lib/access";
+import { isValidPhoneNumber } from "@/lib/validation";
 
 type ResidentInput = {
   id?: string;
@@ -101,6 +102,11 @@ export async function PATCH(request: Request) {
       { error: "Resident number and full name are required" },
       { status: 400 },
     );
+  if (!isValidPhoneNumber(body.phone))
+    return NextResponse.json(
+      { error: "Phone number may contain only numbers and phone punctuation" },
+      { status: 400 },
+    );
   try {
     const result = await getPool().query(
       `UPDATE residents SET resident_number = $1, full_name = $2, date_of_birth = NULLIF($3, '')::date,
@@ -198,6 +204,11 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (!isValidPhoneNumber(body.phone))
+    return NextResponse.json(
+      { error: "Phone number may contain only numbers and phone punctuation" },
+      { status: 400 },
+    );
 
   try {
     const numberResult = await getPool().query<{ next_number: number }>(

@@ -220,6 +220,8 @@ export default function UserWorkspace({
                       <input
                         name="phone"
                         type="tel"
+                        inputMode="tel"
+                        pattern="[0-9+(). -]+"
                         defaultValue={editingUser?.phone ?? ""}
                         placeholder="e.g. 780-555-0142"
                       />
@@ -237,7 +239,7 @@ export default function UserWorkspace({
                         Temporary password
                         <PasswordInput
                           name="password"
-                          minLength={10}
+                          minLength={8}
                           required
                         />
                       </label>
@@ -308,7 +310,7 @@ export default function UserWorkspace({
                       Cancel
                     </button>
                   </div>
-                  <PasswordInput name="password" minLength={10} required />
+                  <PasswordInput name="password" minLength={8} required />
                   <div className="form-actions">
                     <button className="primary-button" disabled={saving}>
                       {saving ? "Saving..." : "Save password"}

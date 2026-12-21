@@ -93,9 +93,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (body.adminPassword.length < 10) {
+  if (body.adminPassword.length < 8) {
     return NextResponse.json(
-      { error: "Administrator password must be at least 10 characters" },
+      { error: "Administrator password must be at least 8 characters" },
       { status: 400 },
     );
   }

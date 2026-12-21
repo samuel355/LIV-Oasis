@@ -408,7 +408,13 @@ export default function ResidentWorkspace({
                     </label>
                     <label>
                       Phone number
-                      <input name="phone" type="tel" placeholder="Optional" />
+                      <input
+                        name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        pattern="[0-9+(). -]+"
+                        placeholder="Optional"
+                      />
                     </label>
                     <label>
                       Emergency contact
@@ -1024,6 +1030,8 @@ export default function ResidentWorkspace({
                           <input
                             name="phone"
                             type="tel"
+                            inputMode="tel"
+                            pattern="[0-9+(). -]+"
                             defaultValue={selectedResident.phone ?? ""}
                           />
                         </label>

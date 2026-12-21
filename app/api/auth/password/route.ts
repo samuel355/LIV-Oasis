@@ -14,12 +14,12 @@ export async function POST(request: Request) {
   if (
     !body.currentPassword ||
     !body.newPassword ||
-    body.newPassword.length < 10
+    body.newPassword.length < 8
   ) {
     return NextResponse.json(
       {
         error:
-          "Current password and a new password of at least 10 characters are required",
+          "Current password and a new password of at least 8 characters are required",
       },
       { status: 400 },
     );

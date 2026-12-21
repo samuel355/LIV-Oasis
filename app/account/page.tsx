@@ -104,7 +104,7 @@ export default async function AccountPage() {
                 <span className="account-card-icon">⌑</span>
               </div>
               <p className="account-card-copy">
-                Use a unique password with at least 10 characters. Your session
+                Use a unique password with at least 8 characters. Your session
                 remains active after the change.
               </p>
               <PasswordChangeForm />

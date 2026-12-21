@@ -55,7 +55,13 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
         </label>
         <label>
           Phone
-          <input name="phone" type="tel" defaultValue={profile.phone} />
+          <input
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            pattern="[0-9+(). -]+"
+            defaultValue={profile.phone}
+          />
         </label>
         <label className="full-span">
           Address

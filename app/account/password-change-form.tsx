@@ -42,7 +42,7 @@ export default function PasswordChangeForm() {
         <PasswordInput
           name="newPassword"
           autoComplete="new-password"
-          minLength={10}
+          minLength={8}
           required
         />
       </label>

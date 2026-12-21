@@ -168,7 +168,12 @@ export default function InstitutionsWorkspace({
                 </label>
                 <label>
                   Phone
-                  <input name="phone" />
+                  <input
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    pattern="[0-9+(). -]+"
+                  />
                 </label>
                 <label>
                   Address

@@ -2,6 +2,7 @@ import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { createSession, getSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { isValidPhoneNumber } from "@/lib/validation";
 
 async function requireUserManager() {
   const session = await getSession();
@@ -85,9 +86,15 @@ export async function POST(request: Request) {
     );
   }
 
-  if (body.password.length < 10) {
+  if (body.password.length < 8) {
     return NextResponse.json(
-      { error: "Password must be at least 10 characters" },
+      { error: "Password must be at least 8 characters" },
+      { status: 400 },
+    );
+  }
+  if (!isValidPhoneNumber(body.phone)) {
+    return NextResponse.json(
+      { error: "Phone number may contain only numbers and phone punctuation" },
       { status: 400 },
     );
   }
@@ -243,6 +250,12 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
+    if (!isValidPhoneNumber(body.phone)) {
+      return NextResponse.json(
+        { error: "Phone number may contain only numbers and phone punctuation" },
+        { status: 400 },
+      );
+    }
     const role = await getPool().query<{ id: string }>(
       "SELECT id FROM roles WHERE name = $1",
       [body.role],
@@ -304,9 +317,9 @@ export async function PATCH(request: Request) {
     }
   }
 
-  if (!body.password || body.password.length < 10) {
+  if (!body.password || body.password.length < 8) {
     return NextResponse.json(
-      { error: "A password of at least 10 characters is required" },
+      { error: "A password of at least 8 characters is required" },
       { status: 400 },
     );
   }

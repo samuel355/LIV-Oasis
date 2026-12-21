@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSession, getSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { isValidPhoneNumber } from "@/lib/validation";
 
 export async function PATCH(request: Request) {
   const session = await getSession();
@@ -20,6 +21,12 @@ export async function PATCH(request: Request) {
   if (!firstName || !lastName || !email) {
     return NextResponse.json(
       { error: "First name, last name, and email are required" },
+      { status: 400 },
+    );
+  }
+  if (!isValidPhoneNumber(body.phone)) {
+    return NextResponse.json(
+      { error: "Phone number may contain only numbers and phone punctuation" },
       { status: 400 },
     );
   }
