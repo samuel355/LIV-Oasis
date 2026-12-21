@@ -2,6 +2,7 @@ import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { isValidPhoneNumber } from "@/lib/validation";
 
 async function requirePlatformAdmin() {
   const session = await getSession();
@@ -96,6 +97,12 @@ export async function POST(request: Request) {
   if (body.adminPassword.length < 8) {
     return NextResponse.json(
       { error: "Administrator password must be at least 8 characters" },
+      { status: 400 },
+    );
+  }
+  if (!isValidPhoneNumber(body.phone)) {
+    return NextResponse.json(
+      { error: "Phone number must contain 10 to 15 digits and no letters" },
       { status: 400 },
     );
   }

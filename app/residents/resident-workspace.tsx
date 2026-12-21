@@ -413,6 +413,14 @@ export default function ResidentWorkspace({
                         type="tel"
                         inputMode="tel"
                         pattern="[0-9+(). -]+"
+                        minLength={10}
+                        onChange={(event) => {
+                          event.currentTarget.value =
+                            event.currentTarget.value.replace(
+                              /[^0-9+().\s-]/g,
+                              "",
+                            );
+                        }}
                         placeholder="Optional"
                       />
                     </label>
@@ -1032,6 +1040,14 @@ export default function ResidentWorkspace({
                             type="tel"
                             inputMode="tel"
                             pattern="[0-9+(). -]+"
+                            minLength={10}
+                            onChange={(event) => {
+                              event.currentTarget.value =
+                                event.currentTarget.value.replace(
+                                  /[^0-9+().\s-]/g,
+                                  "",
+                                );
+                            }}
                             defaultValue={selectedResident.phone ?? ""}
                           />
                         </label>

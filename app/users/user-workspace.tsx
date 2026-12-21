@@ -222,6 +222,14 @@ export default function UserWorkspace({
                         type="tel"
                         inputMode="tel"
                         pattern="[0-9+(). -]+"
+                        minLength={10}
+                        onChange={(event) => {
+                          event.currentTarget.value =
+                            event.currentTarget.value.replace(
+                              /[^0-9+().\s-]/g,
+                              "",
+                            );
+                        }}
                         defaultValue={editingUser?.phone ?? ""}
                         placeholder="e.g. 780-555-0142"
                       />

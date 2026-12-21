@@ -26,7 +26,7 @@ export async function PATCH(request: Request) {
   }
   if (!isValidPhoneNumber(body.phone)) {
     return NextResponse.json(
-      { error: "Phone number may contain only numbers and phone punctuation" },
+      { error: "Phone number must contain 10 to 15 digits and no letters" },
       { status: 400 },
     );
   }

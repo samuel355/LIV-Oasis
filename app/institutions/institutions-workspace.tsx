@@ -173,6 +173,14 @@ export default function InstitutionsWorkspace({
                     type="tel"
                     inputMode="tel"
                     pattern="[0-9+(). -]+"
+                    minLength={10}
+                    onChange={(event) => {
+                      event.currentTarget.value =
+                        event.currentTarget.value.replace(
+                          /[^0-9+().\s-]/g,
+                          "",
+                        );
+                    }}
                   />
                 </label>
                 <label>

@@ -41,6 +41,7 @@ export async function getDashboardData(
   const residentIds = await getAuthorizedResidentIds(session.id, session.role);
   const params = residentIds ? [residentIds] : [];
   const residentScope = scopeClause(residentIds);
+  const residentTableScope = scopeClause(residentIds, "id");
 
   const [
     residentCounts,
@@ -57,7 +58,7 @@ export async function getDashboardData(
     query<{ residents: string; away: string }>(
       `SELECT count(*) FILTER (WHERE status != 'discharged')::text AS residents,
               count(*) FILTER (WHERE status = 'away')::text AS away
-       FROM residents WHERE ${residentScope}`,
+       FROM residents WHERE ${residentTableScope}`,
       params,
     ),
     query<{ active: string; on_duty: string }>(
