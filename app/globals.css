@@ -4675,6 +4675,184 @@ textarea:focus-visible {
         min-height: 72px;
         padding: 0.45rem;
     }
+
+    @media (max-width: 700px) {
+        html,
+        body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .content {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .topbar,
+        .dashboard-header {
+            min-height: 0;
+            padding: 64px 16px 18px;
+        }
+
+        .dashboard-header {
+            gap: 18px;
+        }
+
+        .top-actions {
+            align-items: stretch;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .dashboard-header .top-actions {
+            justify-content: flex-start;
+        }
+
+        .top-search,
+        .dashboard-resident-search,
+        .dashboard-resident-search .top-search {
+            width: 100%;
+            max-width: none;
+        }
+
+        .dashboard-header .user-menu {
+            margin-left: 0;
+        }
+
+        .topbar-copy h1 {
+            font-size: 19px;
+            line-height: 1.25;
+        }
+
+        h2 {
+            font-size: 23px;
+            line-height: 1.2;
+        }
+
+        .page-body {
+            width: 100%;
+            padding: 20px 14px 32px;
+        }
+
+        .heading-row,
+        .panel-heading {
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .heading-row > *,
+        .panel-heading > * {
+            min-width: 0;
+        }
+
+        .heading-row .primary-button,
+        .heading-row .text-button {
+            flex: 0 0 auto;
+        }
+
+        .panel {
+            padding: 16px;
+        }
+
+        .metrics-grid {
+            gap: 10px;
+        }
+
+        .metric-card {
+            min-width: 0;
+            padding: 15px;
+        }
+
+        .form-actions {
+            align-items: stretch;
+            flex-direction: column-reverse;
+        }
+
+        .form-actions button,
+        .form-actions a {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .table-wrap {
+            max-width: calc(100vw - 60px);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-wrap table {
+            min-width: 680px;
+        }
+
+        .resident-modal-overlay {
+            padding: 0;
+        }
+
+        .resident-assignment-modal,
+        .add-resident-modal,
+        .policy-preview-modal {
+            width: 100%;
+            max-width: none;
+            max-height: 94dvh;
+            border-radius: 18px 18px 0 0;
+        }
+
+        .resident-assignment-modal .resident-form {
+            padding: 18px 16px 22px;
+        }
+
+        .resident-modal-head {
+            padding: 18px 16px 15px;
+        }
+
+        .resident-modal-head h3 {
+            font-size: 18px;
+        }
+
+        .add-resident-modal {
+            overflow-y: auto;
+        }
+
+        .policy-file-preview-wrap,
+        .policy-file-preview {
+            min-height: 62dvh;
+        }
+
+        .login-shell {
+            display: flex;
+            min-height: 100dvh;
+            flex-direction: column;
+        }
+
+        .login-brand {
+            min-height: 270px;
+            padding: 40px 24px 32px;
+            justify-content: flex-end;
+        }
+
+        .login-brand .liv-logo {
+            margin-bottom: auto;
+        }
+
+        .login-brand h1 {
+            max-width: 100%;
+            font-size: clamp(30px, 9vw, 42px);
+        }
+
+        .login-brand p {
+            max-width: 100%;
+            font-size: 13px;
+        }
+
+        .login-card {
+            align-self: stretch;
+            width: auto;
+            margin: 0;
+            padding: 28px 20px 34px;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+    }
     .mar-day span {
         display: none;
     }
