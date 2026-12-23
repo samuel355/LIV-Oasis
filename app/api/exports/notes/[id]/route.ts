@@ -59,7 +59,7 @@ export async function GET(
     await execFileAsync("python3", [
       path.join(process.cwd(), "scripts/export-note.py"),
       output,
-      path.join(process.cwd(), "Note.docx"),
+      path.join(process.cwd(), "identity-design/template.docx"),
       payloadPath,
     ]);
     const file = await readFile(output);

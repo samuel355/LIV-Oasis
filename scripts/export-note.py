@@ -22,37 +22,16 @@ section.bottom_margin = Inches(0.65)
 section.left_margin = Inches(0.75)
 section.right_margin = Inches(0.75)
 
-header = doc.add_table(rows=1, cols=2)
-header.columns[0].width = Inches(1.2)
-header.columns[1].width = Inches(5.8)
-cell = header.cell(0, 0)
-shading = OxmlElement("w:shd")
-shading.set(qn("w:fill"), "172F42")
-cell._tc.get_or_add_tcPr().append(shading)
-p = cell.paragraphs[0]
-p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = p.add_run("LIV")
-r.bold = True
-r.font.size = Pt(19)
-r.font.color.rgb = RGBColor(141, 224, 209)
-p = header.cell(0, 1).paragraphs[0]
-r = p.add_run("LIV Oasis\n")
-r.bold = True
-r.font.size = Pt(16)
-r.font.color.rgb = RGBColor(23, 47, 66)
-r = p.add_run("Group Home Staff Documentation")
-r.font.size = Pt(9)
-r.font.color.rgb = RGBColor(90, 110, 120)
-
 title = doc.add_paragraph()
 title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = title.add_run("SHIFT DOCUMENTATION NOTE")
 r.bold = True
 r.font.size = Pt(15)
-r.font.color.rgb = RGBColor(23, 47, 66)
+r.font.color.rgb = RGBColor(32, 53, 31)
 
 table = doc.add_table(rows=0, cols=2)
-table.style = "Table Grid"
+if "Table Grid" in [style.name for style in doc.styles]:
+    table.style = "Table Grid"
 table.autofit = False
 table.columns[0].width = Inches(1.55)
 table.columns[1].width = Inches(5.95)
@@ -75,7 +54,7 @@ for label, value in fields:
             paragraph.paragraph_format.line_spacing = 1.0
     for run in cells[0].paragraphs[0].runs:
         run.bold = True
-        run.font.color.rgb = RGBColor(23, 47, 66)
+        run.font.color.rgb = RGBColor(32, 53, 31)
 
 sections = [
     ("Observations", payload.get("observations", "")),
@@ -89,7 +68,7 @@ for heading, text in sections:
     r = p.add_run(heading)
     r.bold = True
     r.font.size = Pt(12)
-    r.font.color.rgb = RGBColor(23, 47, 66)
+    r.font.color.rgb = RGBColor(32, 53, 31)
     p = doc.add_paragraph(text or "None recorded.")
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.MULTIPLE

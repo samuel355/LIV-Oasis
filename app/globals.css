@@ -1,18 +1,18 @@
 @import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap");
 
 :root {
-    --navy: #172f42;
-    --navy-deep: #102536;
-    --ink: #1f3445;
-    --muted: #7d8d98;
-    --line: #e6ecef;
+    --navy: #20351f;
+    --navy-deep: #064b2a;
+    --ink: #29402c;
+    --muted: #718276;
+    --line: #e2eadf;
     --surface: #ffffff;
-    --canvas: #f5f8f8;
-    --teal: #02cde1;
-    --teal-deep: #007b88;
-    --teal-soft: #e5fbfe;
-    --green: #84c59a;
-    --amber: #e4a95c;
+    --canvas: #f7faf5;
+    --teal: #52b83a;
+    --teal-deep: #07552e;
+    --teal-soft: #edf7e8;
+    --green: #a4c96d;
+    --amber: #ff7627;
 }
 
 * {
@@ -104,49 +104,14 @@ button {
 .liv-logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    color: var(--navy);
+    width: 164px;
+    max-width: 100%;
 }
-.liv-logo-mark {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    position: relative;
-    overflow: hidden;
-    border-radius: 13px 13px 13px 4px;
-    background: linear-gradient(145deg, var(--navy), var(--teal));
-    color: var(--navy-deep);
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: -1px;
-    box-shadow: 0 8px 18px #02cde133;
-}
-.liv-logo-mark::after {
-    content: "";
-    position: absolute;
-    width: 22px;
-    height: 22px;
-    right: -9px;
-    bottom: -10px;
-    border: 2px solid #78edf6;
-    border-radius: 50%;
-    opacity: 0.8;
-}
-.liv-logo-copy {
-    display: flex;
-    align-items: baseline;
-    gap: 5px;
-}
-.liv-logo-copy strong {
-    color: var(--navy);
-    font-size: 18px;
-    letter-spacing: 2px;
-}
-.liv-logo-copy small {
-    color: var(--teal);
-    font-size: 12px;
-    font-weight: 700;
+.liv-logo-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
 }
 .brand-mark {
     width: 34px;
@@ -692,7 +657,7 @@ h3 {
     background: white;
     border: 1px solid var(--line);
     border-radius: 10px;
-    box-shadow: 0 15px 35px #1730441c;
+    box-shadow: 0 15px 35px #20351f1c;
     padding: 14px;
 }
 .notification-head {
@@ -901,7 +866,7 @@ h3 {
     padding: 11px 17px;
     font-weight: 700;
     font-size: 12px;
-    box-shadow: 0 4px 12px #02cde133;
+    box-shadow: 0 4px 12px #52b83a33;
 }
 .primary-button {
     text-decoration: none;
@@ -936,7 +901,7 @@ h3 {
     border: 1px solid var(--line);
     padding: 17px 19px;
     min-height: 126px;
-    box-shadow: 0 2px 6px #17304405;
+    box-shadow: 0 2px 6px #20351f05;
     transition:
         transform 0.18s ease,
         box-shadow 0.18s ease,
@@ -946,7 +911,7 @@ h3 {
 .metric-card:focus-visible {
     transform: translateY(-2px);
     border-color: var(--teal);
-    box-shadow: 0 8px 18px #17304412;
+    box-shadow: 0 8px 18px #20351f12;
     outline: none;
 }
 .report-link-grid {
@@ -1307,7 +1272,7 @@ h3 {
 .inline-form select:focus {
     outline: 0;
     border-color: var(--teal);
-    box-shadow: 0 0 0 3px #02cde133;
+    box-shadow: 0 0 0 3px #52b83a33;
 }
 .full-span {
     grid-column: 1 / -1;
@@ -1424,7 +1389,7 @@ td strong {
 }
 .rich-text-editor:focus {
     border-color: var(--teal);
-    box-shadow: 0 0 0 3px #02cde133;
+    box-shadow: 0 0 0 3px #52b83a33;
 }
 .rich-text-editor:empty::before {
     content: attr(data-placeholder);
@@ -1670,7 +1635,7 @@ td strong {
 .segmented-control button.selected {
     background: white;
     color: var(--navy);
-    box-shadow: 0 2px 6px #17304410;
+    box-shadow: 0 2px 6px #20351f10;
 }
 .callout-panel {
     display: flex;
@@ -3016,7 +2981,7 @@ textarea:focus-visible {
 .blog-card-image-placeholder {
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #173044, #087c86 65%, #02cde1);
+    background: linear-gradient(135deg, #20351f, #07552e 65%, #52b83a);
     color: #bdf6f8;
     font-size: 40px;
 }
@@ -3154,7 +3119,7 @@ textarea:focus-visible {
 .article-hero-placeholder {
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #173044, #087c86 65%, #02cde1);
+    background: linear-gradient(135deg, #20351f, #07552e 65%, #52b83a);
     color: #bdf6f8;
     font-size: 58px;
 }
@@ -3577,7 +3542,7 @@ textarea:focus-visible {
     overflow: hidden;
     background:
         radial-gradient(circle at 82% 18%, #2d7280 0, transparent 28%),
-        linear-gradient(145deg, #102d46, #173b57 58%, #0b6973);
+        linear-gradient(145deg, #064b2a, #0b6b3b 58%, #4b9f35);
     color: white;
     padding: 12vw 10vw;
     display: flex;
@@ -3600,26 +3565,10 @@ textarea:focus-visible {
 }
 .login-brand .liv-logo {
     margin-bottom: 48px;
-}
-.login-brand .liv-logo-mark {
-    width: 58px;
-    height: 58px;
-    border: 1px solid #baf2e455;
-    background: #0c263cd9;
-    color: #baf2e4;
-    font-size: 29px;
-    box-shadow: 0 12px 24px #071a2a55;
-}
-.login-brand .liv-logo-copy strong {
-    color: white;
-    font-size: 23px;
-}
-.login-brand .liv-logo-copy small {
-    color: #9de9da;
-    font-size: 14px;
+    width: min(250px, 100%);
 }
 .login-brand .eyebrow {
-    color: #9dc8c2;
+    color: #c7df9b;
 }
 .login-brand h1 {
     color: white;
@@ -3644,7 +3593,7 @@ textarea:focus-visible {
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 38px;
-    box-shadow: 0 16px 40px #1730440d;
+    box-shadow: 0 16px 40px #20351f0d;
 }
 .login-card h2 {
     font-size: 28px;
@@ -3678,7 +3627,7 @@ textarea:focus-visible {
 }
 .login-form input:focus {
     border-color: var(--teal);
-    box-shadow: 0 0 0 3px #02cde133;
+    box-shadow: 0 0 0 3px #52b83a33;
 }
 .login-submit {
     width: 100%;
@@ -3822,7 +3771,7 @@ textarea:focus-visible {
     place-items: center;
     border-radius: 16px;
     background: #d7f4f6;
-    color: #087c86;
+    color: #07552e;
     font-size: 1.35rem;
     font-weight: 800;
 }

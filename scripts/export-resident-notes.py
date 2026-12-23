@@ -6,6 +6,7 @@ import tempfile
 import zipfile
 from copy import deepcopy
 from html.parser import HTMLParser
+from pathlib import Path
 
 from lxml import etree
 

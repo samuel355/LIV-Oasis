@@ -1,5 +1,6 @@
 import io
 import json
+from pathlib import Path
 import sys
 from html.parser import HTMLParser
 from xml.sax.saxutils import escape as xml_escape
@@ -10,6 +11,7 @@ from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
+from reportlab.lib.utils import ImageReader
 
 template = sys.argv[1]
 output = sys.argv[2]
@@ -19,9 +21,10 @@ writer = PdfWriter(clone_from=template)
 page_width = float(reader.pages[0].mediabox.width)
 page_height = float(reader.pages[0].mediabox.height)
 
-navy = HexColor("#173044")
-teal = HexColor("#2D9C95")
-muted = HexColor("#4F5D63")
+navy = HexColor("#20351F")
+teal = HexColor("#07552E")
+muted = HexColor("#5D6D5E")
+brand_logo = Path(__file__).resolve().parents[1] / "identity-design" / "Oasis-full.png"
 styles = getSampleStyleSheet()
 body_style = ParagraphStyle(
     "body",
@@ -163,11 +166,20 @@ def draw_first_page(c):
     c.rect(0, 0, page_width, page_height, fill=1, stroke=0)
     c.setStrokeColor(black)
     c.setLineWidth(1)
+    c.drawImage(
+        ImageReader(str(brand_logo)),
+        42,
+        925,
+        width=132,
+        height=49,
+        preserveAspectRatio=True,
+        mask="auto",
+    )
     text(c, 42, 978, "Attention:", 8, True)
     text(c, 445, 990, "Do Not Release", 7, True)
     text(c, 445, 979, "May contain 3rd party information", 6.3, color=muted)
     text(c, 225, 950, "Incident Report", 15, True)
-    text(c, 42, 950, "[LIV CIR Level]", 7, True)
+    text(c, 42, 918, "[LIV CIR Level]", 7, True)
     text(c, 445, 950, f"File # {payload.get('incidentReference', '')}", 7, True)
     c.line(42, 940, 570, 940)
     c.rect(42, 690, 528, 220, fill=0, stroke=1)
