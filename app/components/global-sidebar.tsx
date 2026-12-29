@@ -17,7 +17,7 @@ const allLinks = [
   ["Progress Reports", "/progress-reports", "chart"],
   ["Cultural & Community Blog", "/community-events", "calendar"],
   ["Policies & Procedures", "/policies", "clipboard"],
-  ["Payroll", "#", "briefcase"],
+  ["Payroll", "/payroll", "briefcase"],
   ["Reports & Audit", "/reports", "chart"],
   ["User Management", "/users", "user"],
   ["Institutions", "/institutions", "building"],

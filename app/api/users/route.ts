@@ -40,13 +40,80 @@ export async function GET() {
               r.name AS role
        FROM users u
        JOIN roles r ON r.id = u.role_id
-       ${tenantClause}
+       ${tenantClause ? `${tenantClause} AND u.deleted_at IS NULL` : "WHERE u.deleted_at IS NULL"}
        ORDER BY u.full_name`,
       auth.session.role === "institution_admin" ? [auth.session.id] : [],
     ),
     getPool().query("SELECT id, name FROM roles ORDER BY name"),
   ]);
   return NextResponse.json({ users: users.rows, roles: roles.rows });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getSession();
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!["super_admin", "administrator"].includes(session.role))
+    return NextResponse.json(
+      { error: "Only administrators can delete staff accounts" },
+      { status: 403 },
+    );
+
+  const body = (await request.json()) as { userId?: string };
+  if (!body.userId)
+    return NextResponse.json({ error: "User is required" }, { status: 400 });
+  if (body.userId === session.id)
+    return NextResponse.json(
+      { error: "You cannot delete your own account" },
+      { status: 400 },
+    );
+
+  const target = await getPool().query<{ role: string }>(
+    `SELECT r.name AS role
+     FROM users u JOIN roles r ON r.id = u.role_id
+     WHERE u.id = $1 AND u.deleted_at IS NULL`,
+    [body.userId],
+  );
+  if (!target.rows[0])
+    return NextResponse.json({ error: "Staff account not found" }, { status: 404 });
+  if (target.rows[0].role !== "staff")
+    return NextResponse.json(
+      { error: "Only staff accounts can be deleted here" },
+      { status: 403 },
+    );
+
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `UPDATE users
+       SET status = 'inactive',
+           deleted_at = now(),
+           email = 'deleted+' || id || '@invalid.local',
+           first_name = 'Deleted',
+           last_name = 'Staff',
+           full_name = 'Deleted Staff',
+           updated_at = now()
+       WHERE id = $1`,
+      [body.userId],
+    );
+    await client.query(
+      `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
+       VALUES ($1, 'deleted', 'user', $2, '{}'::jsonb)`,
+      [session.id, body.userId],
+    );
+    await client.query("COMMIT");
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Staff deletion failed", error);
+    return NextResponse.json(
+      { error: "Unable to delete staff account" },
+      { status: 500 },
+    );
+  } finally {
+    client.release();
+  }
 }
 
 export async function POST(request: Request) {
@@ -173,7 +240,7 @@ export async function PATCH(request: Request) {
   const auth = await requireUserManager();
   if (auth.error) return auth.error;
   const body = (await request.json()) as {
-    action?: "reset_password" | "update" | "set_status";
+    action?: "reset_password" | "update" | "set_status" | "set_ban";
     userId?: string;
     password?: string;
     firstName?: string;
@@ -209,6 +276,41 @@ export async function PATCH(request: Request) {
         { status: 403 },
       );
     }
+  }
+
+  if (body.action === "set_ban") {
+    if (!["super_admin", "administrator"].includes(auth.session.role))
+      return NextResponse.json(
+        { error: "Only administrators can ban staff accounts" },
+        { status: 403 },
+      );
+    const target = await getPool().query<{ role: string }>(
+      `SELECT r.name AS role FROM users u JOIN roles r ON r.id = u.role_id
+       WHERE u.id = $1 AND u.deleted_at IS NULL`,
+      [body.userId],
+    );
+    if (!target.rows[0] || target.rows[0].role !== "staff")
+      return NextResponse.json(
+        { error: "Only staff accounts can be banned" },
+        { status: 403 },
+      );
+    if (body.userId === auth.session.id)
+      return NextResponse.json(
+        { error: "You cannot ban your own account" },
+        { status: 400 },
+      );
+    if (!["active", "inactive"].includes(body.status ?? ""))
+      return NextResponse.json({ error: "Invalid ban status" }, { status: 400 });
+    await getPool().query(
+      "UPDATE users SET status = $1, updated_at = now() WHERE id = $2",
+      [body.status, body.userId],
+    );
+    await getPool().query(
+      `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
+       VALUES ($1, $2, 'user', $3, '{}'::jsonb)`,
+      [auth.session.id, body.status === "active" ? "unbanned" : "banned", body.userId],
+    );
+    return NextResponse.json({ ok: true });
   }
 
   if (body.action === "set_status") {

@@ -8,19 +8,6 @@ import CurrentDateTime from "@/app/components/current-date-time";
 import UserMenu from "@/app/components/user-menu";
 import ResidentDashboardSearch from "@/app/components/resident-dashboard-search";
 
-function getGreeting() {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      hour12: false,
-      timeZone: "America/Edmonton",
-    }).format(new Date()),
-  );
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 export default async function Dashboard() {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -49,28 +36,6 @@ export default async function Dashboard() {
     console.error("Unable to load dashboard residents", error);
   }
 
-  let displayName = session.fullName;
-  try {
-    const userResult = await getPool().query<{
-      first_name: string | null;
-      last_name: string | null;
-      full_name: string;
-    }>(
-      `SELECT first_name, last_name, full_name
-       FROM users
-       WHERE id = $1`,
-      [session.id],
-    );
-    const user = userResult.rows[0];
-    const databaseName = user
-      ? [user.first_name, user.last_name].filter(Boolean).join(" ").trim()
-      : "";
-    if (databaseName) displayName = databaseName;
-    else if (user?.full_name) displayName = user.full_name;
-  } catch (error) {
-    console.error("Unable to load dashboard user name", error);
-  }
-
   let dashboard;
   try {
     dashboard = await getDashboardData(session);
@@ -78,8 +43,6 @@ export default async function Dashboard() {
     console.error("Unable to load dashboard data", error);
     dashboard = null;
   }
-
-  const greetingName = displayName.trim().split(/\s+/).at(-1) || displayName;
 
   return (
     <main className="app-shell">
@@ -113,7 +76,7 @@ export default async function Dashboard() {
           <a className="nav-item" href="/policies">
             Policies & procedures <span>▣</span>
           </a>
-          <a className="nav-item" href="#">
+          <a className="nav-item" href="/payroll">
             Payroll <span>↗</span>
           </a>
           <a className="nav-item" href="/behaviour">
@@ -174,7 +137,7 @@ export default async function Dashboard() {
           <div className="topbar-copy">
             <CurrentDateTime />
             <h1>
-              {getGreeting()}, {greetingName}.
+              Welcome, LIV staff.
             </h1>
             <p>Your clinical operations overview is ready.</p>
           </div>

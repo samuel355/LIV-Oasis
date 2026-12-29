@@ -90,7 +90,7 @@ export default async function ReportsPage() {
           <a className="nav-item" href="/policies">
             Policies & procedures <span>▣</span>
           </a>
-          <a className="nav-item" href="#">
+          <a className="nav-item" href="/payroll">
             Payroll <span>↗</span>
           </a>
           <a className="nav-item" href="/behaviour">

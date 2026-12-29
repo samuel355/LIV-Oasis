@@ -30,9 +30,11 @@ function roleLabel(role: string) {
 export default function UserWorkspace({
   initialUsers,
   roles,
+  managerRole,
 }: {
   initialUsers: User[];
   roles: Option[];
+  managerRole: string;
 }) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
@@ -41,6 +43,8 @@ export default function UserWorkspace({
   const [resetUserId, setResetUserId] = useState("");
   const [resetError, setResetError] = useState("");
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [actionError, setActionError] = useState("");
+  const canManageStaff = ["super_admin", "administrator"].includes(managerRole);
 
   async function saveUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,6 +86,35 @@ export default function UserWorkspace({
     const result = (await response.json()) as { error?: string };
     if (!response.ok)
       setError(result.error ?? "Unable to update account status");
+    else router.refresh();
+  }
+
+  async function deleteUser(user: User) {
+    if (!window.confirm(`Delete ${user.first_name} ${user.last_name}?`)) return;
+    setActionError("");
+    const response = await fetch("/api/users", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ userId: user.id }),
+    });
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) setActionError(result.error ?? "Unable to delete staff account");
+    else router.refresh();
+  }
+
+  async function changeBanStatus(user: User) {
+    setActionError("");
+    const response = await fetch("/api/users", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "set_ban",
+        userId: user.id,
+        status: user.status === "active" ? "inactive" : "active",
+      }),
+    });
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) setActionError(result.error ?? "Unable to update ban status");
     else router.refresh();
   }
 
@@ -392,12 +425,28 @@ export default function UserWorkspace({
                             },
                             {
                               label:
-                                user.status === "active"
-                                  ? "Deactivate user"
-                                  : "Activate user",
-                              onSelect: () => void changeStatus(user),
+                                canManageStaff && user.role === "staff"
+                                  ? user.status === "active"
+                                    ? "Ban staff member"
+                                    : "Unban staff member"
+                                  : user.status === "active"
+                                    ? "Deactivate user"
+                                    : "Activate user",
+                              onSelect: () =>
+                                canManageStaff && user.role === "staff"
+                                  ? void changeBanStatus(user)
+                                  : void changeStatus(user),
                               danger: user.status === "active",
                             },
+                            ...(canManageStaff && user.role === "staff"
+                              ? [
+                                  {
+                                    label: "Delete staff member",
+                                    onSelect: () => void deleteUser(user),
+                                    danger: true,
+                                  },
+                                ]
+                              : []),
                           ]}
                         />
                       </td>
@@ -406,6 +455,7 @@ export default function UserWorkspace({
                 </tbody>
               </table>
             </div>
+            {actionError && <div className="form-error">{actionError}</div>}
           </section>
         </div>
       </section>

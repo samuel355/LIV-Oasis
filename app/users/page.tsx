@@ -26,7 +26,7 @@ export default async function UsersPage() {
               sr.phone, sr.address
        FROM users u JOIN roles r ON r.id = u.role_id
        LEFT JOIN staff_records sr ON sr.user_id = u.id
-       ${tenantClause}
+       ${tenantClause ? `${tenantClause} AND u.deleted_at IS NULL` : "WHERE u.deleted_at IS NULL"}
        ORDER BY u.full_name`,
       tenantParams,
     ),
@@ -45,5 +45,11 @@ export default async function UsersPage() {
           ? String(user.last_login_at)
           : null,
   }));
-  return <UserWorkspace initialUsers={normalizedUsers} roles={roles.rows} />;
+  return (
+    <UserWorkspace
+      initialUsers={normalizedUsers}
+      roles={roles.rows}
+      managerRole={session.role}
+    />
+  );
 }
