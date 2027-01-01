@@ -301,8 +301,11 @@ button {
 }
 .resident-profile-page .resident-tabs,
 .resident-profile-page > .resident-modal-body,
-.resident-profile-page > .resident-notes-panel {
+.resident-profile-page > .resident-notes-panel,
+.resident-profile-page > .embedded-mar-page {
     width: min(1180px, calc(100% - 56px));
+    max-width: 100%;
+    min-width: 0;
     margin-left: auto;
     margin-right: auto;
 }
@@ -329,8 +332,11 @@ button {
     box-shadow: none;
 }
 .resident-profile-page .resident-modal-body {
+    width: min(1180px, calc(100% - 56px));
+    min-width: 0;
     max-height: none;
     padding: 24px 0 48px;
+    overflow-x: hidden;
 }
 .resident-profile-page .resident-modal-body > .resident-detail-grid,
 .resident-profile-page .resident-modal-body > .resident-form,
@@ -348,6 +354,7 @@ button {
     min-height: 520px;
     padding: 0 0 48px;
     overflow: visible;
+    overflow-x: hidden;
 }
 .resident-profile-page .resident-notes-toolbar {
     padding-top: 0;
@@ -358,6 +365,7 @@ button {
 }
 .resident-profile-page .embedded-mar-page {
     display: block;
+    width: min(1180px, calc(100% - 56px));
     min-height: 0;
     background: transparent;
 }
