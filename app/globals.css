@@ -1815,7 +1815,7 @@ td strong {
     height: 40px;
     place-items: center;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--teal), #267c82);
+    background: linear-gradient(135deg, var(--teal), var(--teal-deep));
     color: #fff;
     font-size: 12px;
     font-weight: 800;
@@ -2027,7 +2027,7 @@ td strong {
     height: 62px;
     place-items: center;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--teal), #267c82);
+    background: linear-gradient(135deg, var(--teal), var(--teal-deep));
     color: #fff;
     font-size: 18px;
     font-weight: 800;
@@ -2171,8 +2171,8 @@ td strong {
     display: flex;
     align-items: center;
     gap: 11px;
-    border: 1px dashed #9bcfc8;
-    background: #f2fbf9;
+    border: 1px dashed #9bcf9c;
+    background: #f2fbf0;
     border-radius: 8px;
     padding: 13px;
     cursor: pointer;
@@ -2437,7 +2437,7 @@ td strong {
 }
 .upload-progress {
     height: 5px;
-    background: #dceceb;
+    background: #dcebdc;
     border-radius: 5px;
     margin-top: 8px;
     overflow: hidden;
@@ -2991,8 +2991,8 @@ td strong {
     background: #fff;
 }
 .subtle-button:hover {
-    border-color: #acdfe5;
-    background: #f3fcfd;
+    border-color: #cde5bd;
+    background: #f5fbf2;
 }
 .modal-cancel-button {
     min-height: 40px;
@@ -3307,7 +3307,7 @@ textarea:focus-visible {
     display: grid;
     gap: 7px;
     padding: 13px;
-    border: 1px dashed #9bcfc8;
+    border: 1px dashed #9bcf9c;
     border-radius: 10px;
     background: #f3fbfa;
     color: var(--ink);
@@ -3377,7 +3377,7 @@ textarea:focus-visible {
     background: #f7fbfc;
     cursor: pointer;
 }
-.blog-image-add:hover { border-color: var(--teal); background: #edf7f6; }
+.blog-image-add:hover { border-color: var(--teal); background: #edf7e8; }
 .blog-image-add span { font-size: 28px; font-weight: 300; line-height: 1; }
 .blog-image-add small { color: var(--muted); font-size: 11px; }
 .blog-image-add-empty { grid-auto-flow: column; min-height: 46px; justify-content: center; }
@@ -5289,11 +5289,11 @@ textarea:focus-visible {
         sans-serif;
 }
 
-/* Keep the Oasis cyan identity consistent across every workspace. */
+/* Keep the LIV Oasis green identity consistent across every workspace. */
 .sidebar,
 .global-sidebar {
     background: var(--teal-soft);
-    border-right-color: #b9f1f6;
+    border-right-color: #c9e6b8;
 }
 .global-sidebar-footer,
 .facility-switcher {
@@ -5309,19 +5309,19 @@ textarea:focus-visible {
 .resident-tabs button.selected,
 .action-menu-popover button:hover,
 .action-menu-popover a:hover {
-    background: #d9f9fc;
+    background: #edf7e8;
 }
 .dashboard-header,
 .resident-modal-head,
 .mar-resident-banner {
-    background: linear-gradient(110deg, #fff 0%, #effdfe 100%);
+    background: linear-gradient(110deg, #fff 0%, #f5fbf2 100%);
 }
 .segmented-control {
-    background: #dff8fa;
+    background: #edf7e8;
 }
 .segmented-control button.selected {
     color: var(--teal-deep);
-    box-shadow: inset 0 0 0 1px #b9f1f6;
+    box-shadow: inset 0 0 0 1px #c9e6b8;
 }
 .subtle-button:hover,
 .text-button:hover,
@@ -5330,7 +5330,7 @@ textarea:focus-visible {
     color: var(--teal-deep);
 }
 .primary-button:hover {
-    background: #00b9cc;
+    background: #3d9f2d;
 }
 .support-card strong,
 .report-link-card:hover,
@@ -5344,7 +5344,7 @@ textarea:focus-visible {
 .panel-heading .status-pill.ok,
 .status-pill.ok {
     color: var(--teal-deep);
-    background: #d9f9fc;
+    background: #edf7e8;
 }
 .metric-card.green .metric-top b {
     color: var(--teal);
