@@ -223,6 +223,16 @@ export default function ResidentWorkspace({
     selectedResident?.emergency_contact ?? null,
   );
 
+  function openResident(id: string) {
+    setSelectedResidentId(id);
+    router.push(`/residents?residentId=${encodeURIComponent(id)}`);
+  }
+
+  function closeResident() {
+    setSelectedResidentId("");
+    router.push("/residents");
+  }
+
   async function updateResident(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -762,21 +772,24 @@ export default function ResidentWorkspace({
           )}
           {selectedResident && (
             <div
-              className={`resident-modal-overlay ${printingNotes ? "resident-notes-print-mode" : ""}`}
+              className={`resident-modal-overlay resident-profile-overlay ${printingNotes ? "resident-notes-print-mode" : ""}`}
               role="presentation"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget)
-                  setSelectedResidentId("");
-              }}
             >
               <section
-                className="resident-modal"
+                className="resident-modal resident-profile-page"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="resident-modal-title"
               >
                 <div className="resident-modal-head">
                   <div>
+                    <button
+                      type="button"
+                      className="profile-back-button no-print"
+                      onClick={closeResident}
+                    >
+                      ← Back to residents
+                    </button>
                     <span className="eyebrow">Resident profile</span>
                     <h3 id="resident-modal-title">
                       {selectedResident.full_name}
@@ -788,7 +801,7 @@ export default function ResidentWorkspace({
                   <button
                     className="icon-close no-print"
                     aria-label="Close resident profile"
-                    onClick={() => setSelectedResidentId("")}
+                    onClick={closeResident}
                   >
                     ×
                   </button>
@@ -1262,7 +1275,7 @@ export default function ResidentWorkspace({
                             className="table-link"
                             onClick={() => {
                               setResidentTab("overview");
-                              setSelectedResidentId(resident.id);
+                              openResident(resident.id);
                             }}
                           >
                             <strong>{resident.full_name}</strong>
@@ -1316,7 +1329,7 @@ export default function ResidentWorkspace({
                                 icon: <ResidentActionIcon type="edit" />,
                                 onSelect: () => {
                                   setResidentTab("overview");
-                                  setSelectedResidentId(resident.id);
+                                  openResident(resident.id);
                                 },
                               },
                               {
@@ -1324,7 +1337,7 @@ export default function ResidentWorkspace({
                                 icon: <ResidentActionIcon type="note" />,
                                 onSelect: () => {
                                   setResidentTab("notes");
-                                  setSelectedResidentId(resident.id);
+                                  openResident(resident.id);
                                 },
                               },
                               ...(canAssign
