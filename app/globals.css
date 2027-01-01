@@ -1722,7 +1722,11 @@ td strong {
     white-space: nowrap;
 }
 .danger-text {
-    color: #a44a4a;
+    color: #c0392b;
+}
+.action-menu-popover button.danger-text:hover {
+    color: #a5281d;
+    background: #fff0ee;
 }
 .resident-tabs {
     display: flex;

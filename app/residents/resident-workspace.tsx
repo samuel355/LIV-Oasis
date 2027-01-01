@@ -1335,6 +1335,7 @@ export default function ResidentWorkspace({
                                       setDeleteResident(resident);
                                     }}
                                   >
+                                    <ResidentActionIcon type="delete" />
                                     Delete resident
                                   </button>
                                 )}
@@ -1369,13 +1370,19 @@ export default function ResidentWorkspace({
   );
 }
 
-function ResidentActionIcon({ type }: { type: "edit" | "note" | "assign" }) {
+function ResidentActionIcon({
+  type,
+}: {
+  type: "edit" | "note" | "assign" | "delete";
+}) {
   const path =
     type === "edit"
       ? "M4 17.5V20h2.5L18.8 7.7a1.8 1.8 0 0 0-2.5-2.5L4 17.5ZM14.8 6.7l2.5 2.5"
       : type === "note"
         ? "M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8M8 13h6M8 17h4"
-        : "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM16 11a3 3 0 1 0 0-6M18 15a3.5 3.5 0 0 1 2 3.5V20";
+        : type === "assign"
+          ? "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM16 11a3 3 0 1 0 0-6M18 15a3.5 3.5 0 0 1 2 3.5V20"
+          : "M6 7h12M9 7V5h6v2M8 10v7M12 10v7M16 10v7M5 7l1 14h12l1-14";
   return (
     <svg className="action-menu-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d={path} />
