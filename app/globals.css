@@ -345,6 +345,26 @@ button {
 .resident-profile-page .assessment-list {
     gap: 14px;
 }
+.resident-profile-page .embedded-mar-page {
+    display: block;
+    min-height: 0;
+    background: transparent;
+}
+.resident-profile-page .embedded-mar-page .content {
+    width: 100%;
+}
+.resident-profile-page .embedded-mar-page .topbar {
+    display: none;
+}
+.resident-profile-page .embedded-mar-page .page-body {
+    padding: 0 0 48px;
+}
+.resident-profile-page .embedded-mar-page .mar-resident-banner {
+    margin: 0 0 22px;
+}
+.resident-profile-page .embedded-mar-page .mar-heading-row {
+    margin-top: 0;
+}
 .profile-back-button {
     display: block;
     margin-bottom: 18px;

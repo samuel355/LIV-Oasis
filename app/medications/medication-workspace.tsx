@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import SearchableSelect from "@/app/components/searchable-select";
 
-type Medication = {
+export type Medication = {
   id: string;
   resident_id: string;
   resident_name: string;
@@ -16,7 +16,7 @@ type Medication = {
   start_date: string | Date | null;
   end_date: string | Date | null;
 };
-type Administration = {
+export type Administration = {
   id: string;
   medication_id: string;
   resident_id: string;
@@ -152,6 +152,7 @@ export default function MedicationWorkspace({
   initialAdministrations,
   canManage,
   canAdminister,
+  embeddedResidentId,
 }: {
   initialDate: string;
   userFullName: string;
@@ -160,12 +161,13 @@ export default function MedicationWorkspace({
   initialAdministrations: Administration[];
   canManage: boolean;
   canAdminister: boolean;
+  embeddedResidentId?: string;
 }) {
   const router = useRouter();
   const [month, setMonth] = useState(() => monthStart(new Date(initialDate)));
   const [selectedDate, setSelectedDate] = useState(() => new Date(initialDate));
   const [selectedResidentId, setSelectedResidentId] = useState(
-    residents[0]?.id ?? "",
+    embeddedResidentId ?? residents[0]?.id ?? "",
   );
   const [formStartDate, setFormStartDate] = useState(initialDate.slice(0, 10));
   const [frequency, setFrequency] = useState("once daily");
@@ -443,7 +445,7 @@ export default function MedicationWorkspace({
   };
 
   return (
-    <main className="app-shell mar-page">
+    <main className={`app-shell mar-page ${embeddedResidentId ? "embedded-mar-page" : ""}`}>
       <section className="content">
         <header className="topbar">
           <div>
@@ -474,18 +476,20 @@ export default function MedicationWorkspace({
                   : "Choose an assigned resident to view their MAR."}
               </p>
             </div>
-            <label>
-              Resident
-              <SearchableSelect
-                value={selectedResidentId}
-                onChange={setSelectedResidentId}
-                placeholder="Search assigned residents"
-                options={residents.map((resident) => ({
-                  value: resident.id,
-                  label: `${resident.full_name} · ${resident.resident_number}`,
-                }))}
-              />
-            </label>
+            {!embeddedResidentId && (
+              <label>
+                Resident
+                <SearchableSelect
+                  value={selectedResidentId}
+                  onChange={setSelectedResidentId}
+                  placeholder="Search assigned residents"
+                  options={residents.map((resident) => ({
+                    value: resident.id,
+                    label: `${resident.full_name} · ${resident.resident_number}`,
+                  }))}
+                />
+              </label>
+            )}
           </div>
           <div className="heading-row mar-heading-row">
             <div>

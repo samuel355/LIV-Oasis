@@ -7,9 +7,12 @@ import FileUpload from "@/app/components/file-upload";
 import RichTextEditor from "@/app/components/rich-text-editor";
 import SearchableSelect from "@/app/components/searchable-select";
 import AssessmentPanel from "@/app/components/assessment-panel";
-import FaceSheetPanel from "@/app/components/face-sheet-panel";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import TableActionMenu from "@/app/components/table-action-menu";
+import MedicationWorkspace, {
+  Administration,
+  Medication,
+} from "@/app/medications/medication-workspace";
 
 type Resident = {
   id: string;
@@ -139,6 +142,9 @@ export default function ResidentWorkspace({
   canDelete,
   canManageCarePlans,
   canAssign,
+  canManageMedications,
+  initialMedications,
+  initialAdministrations,
   canPrintNotes,
   initialSelectedResidentId = "",
 }: {
@@ -148,6 +154,9 @@ export default function ResidentWorkspace({
   canDelete: boolean;
   canManageCarePlans: boolean;
   canAssign: boolean;
+  canManageMedications: boolean;
+  initialMedications: Medication[];
+  initialAdministrations: Administration[];
   canPrintNotes: boolean;
   initialSelectedResidentId?: string;
 }) {
@@ -160,7 +169,7 @@ export default function ResidentWorkspace({
   const [selectedResidentId, setSelectedResidentId] = useState("");
   const [residentTab, setResidentTab] = useState<
     | "overview"
-    | "face-sheet"
+    | "mar"
     | "notes"
     | "care-plans"
     | "assessments"
@@ -831,10 +840,10 @@ export default function ResidentWorkspace({
                     Profile
                   </button>
                   <button
-                    className={residentTab === "face-sheet" ? "selected" : ""}
-                    onClick={() => setResidentTab("face-sheet")}
+                    className={residentTab === "mar" ? "selected" : ""}
+                    onClick={() => setResidentTab("mar")}
                   >
-                    Face sheet
+                    MAR
                   </button>
                   <button
                     className={residentTab === "notes" ? "selected" : ""}
@@ -870,11 +879,22 @@ export default function ResidentWorkspace({
                     Documents
                   </button>
                 </div>
-                {residentTab === "face-sheet" ? (
-                  <FaceSheetPanel
-                    resident={selectedResident}
-                    canEdit={canManage}
-                    canPrint={canPrintNotes}
+                {residentTab === "mar" ? (
+                  <MedicationWorkspace
+                    initialDate={new Date().toISOString()}
+                    userFullName="LIV staff"
+                    residents={[
+                      {
+                        id: selectedResident.id,
+                        resident_number: selectedResident.resident_number,
+                        full_name: selectedResident.full_name,
+                      },
+                    ]}
+                    initialMedications={initialMedications}
+                    initialAdministrations={initialAdministrations}
+                    canManage={canManageMedications}
+                    canAdminister={canManageMedications}
+                    embeddedResidentId={selectedResident.id}
                   />
                 ) : residentTab === "notes" ? (
                   <div className="resident-notes-panel">
@@ -1445,9 +1465,9 @@ function NotesTimeline({ entries }: { entries: Resident["notes_entries"] }) {
     return (
       <div className="notes-empty">
         <div className="empty-icon">✦</div>
-        <strong>No staff notes yet</strong>
+        <strong>No resident notes yet</strong>
         <span>
-          Care notes written for this resident will appear here in chronological
+          Resident notes written for this resident will appear here in chronological
           order.
         </span>
       </div>
