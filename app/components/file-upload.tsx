@@ -25,6 +25,8 @@ export default function FileUpload({
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [previewDocument, setPreviewDocument] =
+    useState<DocumentRecord | null>(null);
   const [category, setCategory] = useState("supporting_record");
   const [expiresOn, setExpiresOn] = useState("");
 
@@ -41,6 +43,18 @@ export default function FileUpload({
   useEffect(() => {
     void loadDocuments();
   }, [entityType, entityId]);
+
+  function canPreview(document: DocumentRecord) {
+    return (
+      document.mime_type === "application/pdf" ||
+      document.mime_type.startsWith("image/")
+    );
+  }
+
+  function formatSize(size: number) {
+    if (size < 1024 * 1024) return `${Math.ceil(size / 1024)} KB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -169,21 +183,109 @@ export default function FileUpload({
         <div className="document-list">
           <strong>Attached documents</strong>
           {documents.map((document) => (
-            <a
+            <div
               className="document-row"
-              href={`/api/files/${document.id}`}
               key={document.id}
             >
-              <span>{document.file_name}</span>
-              <small>
-                {document.category.replaceAll("_", " ")}
-                {document.expires_on
-                  ? ` · Expires ${new Date(`${document.expires_on}T00:00:00`).toLocaleDateString()}`
-                  : ""}{" "}
-                · {Math.ceil(document.size_bytes / 1024)} KB · Download
-              </small>
-            </a>
+              <div className="document-row-info">
+                <span className="document-type-badge">
+                  {document.mime_type === "application/pdf"
+                    ? "PDF"
+                    : document.mime_type.includes("word")
+                      ? "DOC"
+                      : document.mime_type.startsWith("image/")
+                        ? "IMG"
+                        : "FILE"}
+                </span>
+                <div>
+                  <strong>{document.file_name}</strong>
+                  <small>
+                    {document.category.replaceAll("_", " ")} ·{" "}
+                    {formatSize(document.size_bytes)}
+                    {document.expires_on
+                      ? ` · Expires ${new Date(`${document.expires_on}T00:00:00`).toLocaleDateString()}`
+                      : ""}
+                  </small>
+                </div>
+              </div>
+              <div className="document-row-actions">
+                {canPreview(document) && (
+                  <button
+                    type="button"
+                    className="document-action-button"
+                    onClick={() => setPreviewDocument(document)}
+                  >
+                    Preview
+                  </button>
+                )}
+                <a
+                  className="document-action-button secondary"
+                  href={`/api/files/${document.id}`}
+                >
+                  Download
+                </a>
+              </div>
+            </div>
           ))}
+        </div>
+      )}
+      {previewDocument && (
+        <div
+          className="document-preview-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewDocument(null);
+          }}
+        >
+          <section
+            className="document-preview-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="document-preview-title"
+          >
+            <div className="document-preview-header">
+              <div>
+                <span className="eyebrow">Document preview</span>
+                <h3 id="document-preview-title">
+                  {previewDocument.file_name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="icon-close"
+                aria-label="Close document preview"
+                onClick={() => setPreviewDocument(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="document-preview-content">
+              {previewDocument.mime_type.startsWith("image/") ? (
+                <img
+                  src={`/api/files/${previewDocument.id}?preview=1`}
+                  alt={previewDocument.file_name}
+                />
+              ) : (
+                <iframe
+                  title={previewDocument.file_name}
+                  src={`/api/files/${previewDocument.id}?preview=1`}
+                />
+              )}
+            </div>
+            <div className="document-preview-footer">
+              <span>
+                {previewDocument.mime_type === "application/pdf"
+                  ? "PDF document"
+                  : "Image preview"}
+              </span>
+              <a
+                className="primary-button"
+                href={`/api/files/${previewDocument.id}`}
+              >
+                Download file
+              </a>
+            </div>
+          </section>
         </div>
       )}
     </div>
