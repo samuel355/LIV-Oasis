@@ -50,6 +50,21 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   }
+  if (document.entity_type === "resident_note") {
+    const authorizedIds = await getAuthorizedResidentIds(
+      session.id,
+      session.role,
+    );
+    const note = await getPool().query<{ resident_id: string }>(
+      `SELECT resident_id FROM daily_care_logs WHERE id = $1`,
+      [document.entity_id],
+    );
+    if (
+      !note.rows[0] ||
+      (authorizedIds && !authorizedIds.includes(note.rows[0].resident_id))
+    )
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   try {
     const storage = getStorageConfig();

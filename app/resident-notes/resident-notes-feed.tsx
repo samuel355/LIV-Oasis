@@ -5,6 +5,7 @@ import SearchableSelect from "@/app/components/searchable-select";
 import TableActionMenu from "@/app/components/table-action-menu";
 import RichTextEditor from "@/app/components/rich-text-editor";
 import ConfirmDialog from "@/app/components/confirm-dialog";
+import FileUpload from "@/app/components/file-upload";
 
 type Note = {
   id: string;
@@ -35,6 +36,15 @@ type Note = {
   additional_notes: string | null;
   created_at: string;
   updated_at: string;
+  attachments: {
+    id: string;
+    file_name: string;
+    mime_type: string;
+    size_bytes: number;
+    category: string;
+    expires_on: string | null;
+    uploaded_at: string;
+  }[];
 };
 type ResidentSummary = {
   id: string;
@@ -651,6 +661,15 @@ export default function ResidentNotesFeed({
                   </div>
                 </div>
                 <NoteContent note={selectedNote.note} />
+                {canManageNotes && (
+                  <div className="resident-note-attachments">
+                    <span className="eyebrow">Attachments</span>
+                    <FileUpload
+                      entityType="resident_note"
+                      entityId={selectedNote.id}
+                    />
+                  </div>
+                )}
                 <div className="form-actions">
                   <button
                     type="button"

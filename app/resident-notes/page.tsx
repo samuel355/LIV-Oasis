@@ -42,6 +42,21 @@ export default async function ResidentNotesPage() {
             d.support_provided, d.support_outcome, d.additional_notes,
             d.created_at, d.updated_at, staff.id AS staff_id, d.resident_id,
             staff.full_name AS staff_name, r.full_name AS resident_name,
+            COALESCE((
+              SELECT json_agg(json_build_object(
+                'id', doc.id,
+                'file_name', doc.file_name,
+                'mime_type', doc.mime_type,
+                'size_bytes', doc.size_bytes,
+                'category', doc.category,
+                'expires_on', doc.expires_on,
+                'uploaded_at', doc.uploaded_at
+              ) ORDER BY doc.uploaded_at DESC NULLS LAST, doc.created_at DESC)
+              FROM documents doc
+              WHERE doc.entity_type = 'resident_note'
+                AND doc.entity_id = d.id
+                AND doc.status = 'uploaded'
+            ), '[]') AS attachments,
             concat_ws(E'\n\n',
               NULLIF('Observations: ' || regexp_replace(regexp_replace(d.additional_notes, '</(div|p)>', E'\n', 'gi'), '<[^>]*>', '', 'g'), 'Observations: '),
               NULLIF('General presentation: ' || d.general_presentation, 'General presentation: '),

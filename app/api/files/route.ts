@@ -27,6 +27,21 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   }
+  if (entityType === "resident_note") {
+    const authorizedIds = await getAuthorizedResidentIds(
+      session.id,
+      session.role,
+    );
+    const note = await getPool().query<{ resident_id: string }>(
+      "SELECT resident_id FROM daily_care_logs WHERE id = $1",
+      [entityId],
+    );
+    if (
+      !note.rows[0] ||
+      (authorizedIds && !authorizedIds.includes(note.rows[0].resident_id))
+    )
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const result = await getPool().query(
     `SELECT id, file_name, mime_type, size_bytes, category, expires_on, uploaded_at

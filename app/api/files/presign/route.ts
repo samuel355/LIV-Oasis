@@ -85,6 +85,30 @@ export async function POST(request: Request) {
       );
     }
   }
+  if (body.entityType === "resident_note") {
+    const permissions = await getUserPermissions(session.id);
+    if (
+      !permissions.includes("care_logs.create") &&
+      !permissions.includes("care_logs.manage")
+    )
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const authorizedIds = await getAuthorizedResidentIds(
+      session.id,
+      session.role,
+    );
+    const note = await getPool().query<{ resident_id: string }>(
+      "SELECT resident_id FROM daily_care_logs WHERE id = $1",
+      [body.entityId],
+    );
+    if (
+      !note.rows[0] ||
+      (authorizedIds && !authorizedIds.includes(note.rows[0].resident_id))
+    )
+      return NextResponse.json(
+        { error: "Resident note not found" },
+        { status: 404 },
+      );
+  }
 
   try {
     const storage = getStorageConfig();
