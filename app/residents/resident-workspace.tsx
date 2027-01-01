@@ -931,15 +931,23 @@ export default function ResidentWorkspace({
                     <NotesTimeline entries={selectedResident.notes_entries} />
                   </div>
                 ) : residentTab === "documents" ? (
-                  <div className="resident-modal-body">
-                    <div className="resident-notes-toolbar">
+                  <div className="resident-modal-body resident-documents-body">
+                    <div className="document-tab-intro">
+                      <div className="document-tab-icon" aria-hidden="true">
+                        <span>DOC</span>
+                      </div>
                       <div>
-                        <span className="eyebrow">Secure file storage</span>
-                        <h4>{selectedResident.full_name}'s documents</h4>
-                        <p className="page-intro">
-                          Attach photos, care documents, and supporting records
-                          to this resident profile.
+                        <span className="eyebrow">Resident record</span>
+                        <h4>Secure documents for {selectedResident.full_name}</h4>
+                        <p>
+                          Store supporting files that belong to this resident,
+                          such as medical records, consent forms, identity
+                          documents, or supporting images.
                         </p>
+                      </div>
+                      <div className="document-tab-guidance">
+                        <strong>What belongs here?</strong>
+                        <span>PDF, Word documents, and images</span>
                       </div>
                     </div>
                     <FileUpload

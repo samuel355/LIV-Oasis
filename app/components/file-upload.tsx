@@ -137,12 +137,10 @@ export default function FileUpload({
             value={category}
             onChange={(event) => setCategory(event.target.value)}
           >
-            <option value="care_plan">Care plan</option>
             <option value="behaviour_support">Behaviour support plan</option>
             <option value="medical">Medical</option>
             <option value="identity">Identity</option>
             <option value="consent">Consent</option>
-            <option value="assessment">Assessment</option>
             <option value="supporting_record">Supporting record</option>
             <option value="other">Other</option>
           </select>
