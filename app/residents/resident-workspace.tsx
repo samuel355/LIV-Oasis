@@ -123,6 +123,15 @@ function splitEmergencyContact(value: string | null) {
   return { name, phone };
 }
 
+function residentInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
 export default function ResidentWorkspace({
   initialResidents,
   staff,
@@ -780,7 +789,7 @@ export default function ResidentWorkspace({
                 aria-labelledby="resident-modal-title"
               >
                 <div className="resident-modal-head">
-                  <div>
+                  <div className="resident-profile-hero">
                     <button
                       type="button"
                       className="profile-back-button no-print"
@@ -788,13 +797,23 @@ export default function ResidentWorkspace({
                     >
                       ← Back to residents
                     </button>
-                    <span className="eyebrow">Resident profile</span>
-                    <h3 id="resident-modal-title">
-                      {selectedResident.full_name}
-                    </h3>
-                    <span className="resident-modal-number">
-                      {selectedResident.resident_number}
-                    </span>
+                    <div className="resident-profile-identity">
+                      <div className="resident-profile-avatar" aria-hidden="true">
+                        {residentInitials(selectedResident.full_name)}
+                      </div>
+                      <div>
+                        <span className="eyebrow">Resident profile</span>
+                        <h3 id="resident-modal-title">
+                          {selectedResident.full_name}
+                        </h3>
+                        <div className="resident-profile-meta">
+                          <span>{selectedResident.resident_number}</span>
+                          <span className="status-pill ok">
+                            {selectedResident.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                   <button
                     className="icon-close no-print"
@@ -1041,18 +1060,6 @@ export default function ResidentWorkspace({
                 ) : (
                   <div className="resident-modal-body">
                     <div className="resident-detail-grid">
-                      <div>
-                        <b>Institution</b>
-                        <span>
-                          {selectedResident.institution_name || "Not assigned"}
-                        </span>
-                      </div>
-                      <div>
-                        <b>Facility</b>
-                        <span>
-                          {selectedResident.facility_name || "Not assigned"}
-                        </span>
-                      </div>
                       <div>
                         <b>Assigned staff</b>
                         <span>
