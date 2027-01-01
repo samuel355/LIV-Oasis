@@ -175,6 +175,97 @@ export async function PATCH(request: Request) {
   }
 }
 
+export async function DELETE(request: Request) {
+  const session = await getSession();
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const permissions = await getUserPermissions(session.id);
+  if (!permissions.includes("residents.manage"))
+    return NextResponse.json(
+      { error: "You do not have permission to delete residents" },
+      { status: 403 },
+    );
+
+  const body = (await request.json()) as { id?: string };
+  if (!body.id)
+    return NextResponse.json(
+      { error: "Resident id is required" },
+      { status: 400 },
+    );
+  const authorizedResidents = await getAuthorizedResidentIds(
+    session.id,
+    session.role,
+  );
+  if (authorizedResidents && !authorizedResidents.includes(body.id))
+    return NextResponse.json(
+      { error: "You cannot delete this resident" },
+      { status: 403 },
+    );
+
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const resident = await client.query<{ full_name: string }>(
+      "SELECT full_name FROM residents WHERE id = $1 FOR UPDATE",
+      [body.id],
+    );
+    if (!resident.rows[0]) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { error: "Resident not found" },
+        { status: 404 },
+      );
+    }
+
+    await client.query(
+      "DELETE FROM medication_administration WHERE resident_id = $1",
+      [body.id],
+    );
+    await client.query("DELETE FROM medications WHERE resident_id = $1", [
+      body.id,
+    ]);
+    for (const table of [
+      "daily_care_logs",
+      "health_records",
+      "appointments",
+      "behaviour_records",
+      "resident_assessments",
+      "progress_reports",
+      "resident_care_plans",
+      "resident_staff_assignments",
+    ]) {
+      await client.query(`DELETE FROM ${table} WHERE resident_id = $1`, [
+        body.id,
+      ]);
+    }
+    await client.query(
+      "UPDATE incident_reports SET resident_id = NULL WHERE resident_id = $1",
+      [body.id],
+    );
+    await client.query("DELETE FROM residents WHERE id = $1", [body.id]);
+    await client.query(
+      `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
+       VALUES ($1, 'deleted', 'resident', $2, $3::jsonb)`,
+      [
+        session.id,
+        body.id,
+        JSON.stringify({ fullName: resident.rows[0].full_name }),
+      ],
+    );
+    await client.query("COMMIT");
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Resident deletion failed", error);
+    return NextResponse.json(
+      { error: "Unable to delete resident and related records" },
+      { status: 500 },
+    );
+  } finally {
+    client.release();
+  }
+}
+
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session)

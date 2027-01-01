@@ -8,6 +8,7 @@ import RichTextEditor from "@/app/components/rich-text-editor";
 import SearchableSelect from "@/app/components/searchable-select";
 import AssessmentPanel from "@/app/components/assessment-panel";
 import FaceSheetPanel from "@/app/components/face-sheet-panel";
+import ConfirmDialog from "@/app/components/confirm-dialog";
 
 type Resident = {
   id: string;
@@ -96,6 +97,7 @@ export default function ResidentWorkspace({
   initialResidents,
   staff,
   canManage,
+  canDelete,
   canManageCarePlans,
   canAssign,
   canViewInstitutions,
@@ -105,6 +107,7 @@ export default function ResidentWorkspace({
   initialResidents: Resident[];
   staff: StaffMember[];
   canManage: boolean;
+  canDelete: boolean;
   canManageCarePlans: boolean;
   canAssign: boolean;
   canViewInstitutions: boolean;
@@ -130,6 +133,8 @@ export default function ResidentWorkspace({
   const [assignResidentId, setAssignResidentId] = useState("");
   const [noteResidentId, setNoteResidentId] = useState("");
   const [openActionsId, setOpenActionsId] = useState("");
+  const [deleteResident, setDeleteResident] = useState<Resident | null>(null);
+  const [deletingResident, setDeletingResident] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
 
   async function createCarePlan(event: FormEvent<HTMLFormElement>) {
@@ -240,6 +245,29 @@ export default function ResidentWorkspace({
     setShowForm(false);
     setSaving(false);
     router.refresh();
+  }
+
+  async function removeResident() {
+    if (!deleteResident) return;
+    setDeletingResident(true);
+    setError("");
+    const response = await fetch("/api/residents", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: deleteResident.id }),
+    });
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      setError(result.error ?? "Unable to delete resident");
+    } else {
+      setResidents((current) =>
+        current.filter((resident) => resident.id !== deleteResident.id),
+      );
+      setDeleteResident(null);
+      if (selectedResidentId === deleteResident.id) setSelectedResidentId("");
+      router.refresh();
+    }
+    setDeletingResident(false);
   }
 
   async function assignStaff(event: FormEvent<HTMLFormElement>) {
@@ -1297,6 +1325,19 @@ export default function ResidentWorkspace({
                                     Assign Staff
                                   </button>
                                 )}
+                                {canDelete && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="danger-text"
+                                    onClick={() => {
+                                      setOpenActionsId("");
+                                      setDeleteResident(resident);
+                                    }}
+                                  >
+                                    Delete resident
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1310,6 +1351,20 @@ export default function ResidentWorkspace({
           </section>
         </div>
       </section>
+      <ConfirmDialog
+        open={Boolean(deleteResident)}
+        title="Delete resident record?"
+        message={
+          deleteResident
+            ? `This will permanently delete ${deleteResident.full_name} and the resident's related care records.`
+            : ""
+        }
+        onCancel={() => {
+          if (!deletingResident) setDeleteResident(null);
+        }}
+        onConfirm={removeResident}
+        busy={deletingResident}
+      />
     </main>
   );
 }

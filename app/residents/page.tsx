@@ -20,6 +20,7 @@ export default async function ResidentsPage({
         initialResidents={[]}
         staff={[]}
         canManage={false}
+        canDelete={false}
         canManageCarePlans={false}
         canAssign={false}
         canViewInstitutions={["super_admin", "administrator"].includes(
@@ -191,6 +192,11 @@ export default async function ResidentsPage({
         "supervisor",
         "staff",
         "caregiver",
+        "institution_admin",
+      ].includes(session.role)}
+      canDelete={[
+        "super_admin",
+        "administrator",
         "institution_admin",
       ].includes(session.role)}
       canManageCarePlans={permissions.includes("care_plans.manage")}
