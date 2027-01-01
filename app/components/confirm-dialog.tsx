@@ -10,6 +10,7 @@ export default function ConfirmDialog({
   onConfirm,
   confirmLabel = "Delete permanently",
   busy = false,
+  warning,
 }: {
   open: boolean;
   title: string;
@@ -18,6 +19,7 @@ export default function ConfirmDialog({
   onConfirm: () => void | Promise<void>;
   confirmLabel?: string;
   busy?: boolean;
+  warning?: string;
 }) {
   const [submitting, setSubmitting] = useState(false);
   useEffect(() => {
@@ -66,6 +68,7 @@ export default function ConfirmDialog({
         <div className="delete-confirmation-body">
           <div className="delete-warning-icon">!</div>
           <div>
+            {warning && <p className="delete-warning-copy">{warning}</p>}
             <p>{message}</p>
             <p className="muted-copy">This action cannot be undone.</p>
           </div>

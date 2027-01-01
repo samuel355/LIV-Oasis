@@ -3989,6 +3989,12 @@ textarea:focus-visible {
     margin: 0;
     line-height: 1.5;
 }
+.delete-warning-copy {
+    color: #c0392b;
+    font-size: 0.85rem;
+    font-weight: 800;
+    margin-bottom: 0.55rem !important;
+}
 .delete-confirmation-body .muted-copy {
     margin-top: 0.5rem;
     color: var(--muted);

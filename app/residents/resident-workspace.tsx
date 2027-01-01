@@ -1357,9 +1357,10 @@ export default function ResidentWorkspace({
         title="Delete resident record?"
         message={
           deleteResident
-            ? `This will permanently delete ${deleteResident.full_name} and the resident's related care records.`
+            ? `${deleteResident.full_name}'s profile and all related records will be permanently removed.`
             : ""
         }
+        warning="Warning: This cannot be undone. It will delete the resident's notes, care plans, assessments, medications, assignments, and care documentation."
         onCancel={() => {
           if (!deletingResident) setDeleteResident(null);
         }}
