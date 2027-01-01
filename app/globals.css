@@ -4032,6 +4032,12 @@ textarea:focus-visible {
     border-color: #c0392b;
     color: #fff;
 }
+.primary-button.danger-button:disabled {
+    background: #c0392b;
+    border-color: #c0392b;
+    color: #fff;
+    opacity: 0.75;
+}
 .primary-button.danger-button:hover:not(:disabled) {
     background: #a5281d;
     border-color: #a5281d;
