@@ -231,6 +231,8 @@ button {
     padding: 0;
     background: #f5f8f7;
     backdrop-filter: none;
+    z-index: 20;
+    inset: 0 0 0 236px;
 }
 .resident-modal {
     display: flex;
@@ -2859,6 +2861,9 @@ td strong {
     .content {
         margin-left: 210px;
     }
+    .resident-profile-overlay {
+        left: 210px;
+    }
     .page-body,
     .topbar {
         padding-left: 24px;
@@ -3015,6 +3020,9 @@ td strong {
         align-items: end;
         padding: 0;
     }
+    .resident-profile-overlay {
+        inset: 0;
+    }
     .resident-modal {
         max-height: 94vh;
         border-radius: 18px 18px 0 0;
@@ -3108,10 +3116,10 @@ td strong {
     flex-shrink: 0;
 }
 .content {
-    background: linear-gradient(180deg, #f8fbfc 0, var(--canvas) 380px);
+    background: linear-gradient(180deg, #fbfdf9 0, var(--canvas) 380px);
 }
 .global-sidebar {
-    background: linear-gradient(180deg, #f2fdfe 0%, #eaf8fb 100%);
+    background: linear-gradient(180deg, #f5fbf1 0%, #edf7e8 100%);
     box-shadow: 8px 0 30px rgba(23, 48, 68, 0.035);
 }
 .global-sidebar .brand {
@@ -5502,7 +5510,7 @@ textarea:focus-visible {
 }
 .global-sidebar-footer,
 .facility-switcher {
-    background: #d7f8fc;
+    background: #e5f3dc;
 }
 .support-card,
 .quick-action,
