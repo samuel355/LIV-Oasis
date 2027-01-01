@@ -491,6 +491,26 @@ export default function MedicationWorkspace({
               </label>
             )}
           </div>
+          {residentMedications.length === 0 ? (
+            <section className="mar-empty-state">
+              <span className="eyebrow">Medication schedule</span>
+              <h3>No ongoing medication</h3>
+              <p>
+                No active medication has been set for this resident. The MAR
+                calendar will appear here once a medication is added.
+              </p>
+              {canManage && (
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => setShowForm(true)}
+                >
+                  Set medication
+                </button>
+              )}
+            </section>
+          ) : (
+            <>
           <div className="heading-row mar-heading-row">
             <div>
               <span className="eyebrow">
@@ -897,6 +917,8 @@ export default function MedicationWorkspace({
                 </div>
               </aside>
             </div>
+          )}
+            </>
           )}
         </div>
       </section>
