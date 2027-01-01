@@ -30,6 +30,15 @@ type Handover = {
   incoming_staff: string | null;
 };
 
+function canadaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 export default function StaffShiftWorkspace({
   residents,
   staff,
@@ -151,27 +160,35 @@ export default function StaffShiftWorkspace({
                   </p>
                 </div>
                 {canAssign ? (
-                  <form className="inline-form" onSubmit={submitAssignment}>
-                    <select name="residentId" required defaultValue="">
-                      <option value="" disabled>
+                  <form className="resident-form compact-form" onSubmit={submitAssignment}>
+                    <div className="form-grid">
+                      <label>
                         Resident
-                      </option>
-                      {residents.map((resident) => (
-                        <option value={resident.id} key={resident.id}>
-                          {resident.full_name}
-                        </option>
-                      ))}
-                    </select>
-                    <select name="staffUserId" required defaultValue="">
-                      <option value="" disabled>
+                        <select name="residentId" required defaultValue="">
+                          <option value="" disabled>
+                            Select resident
+                          </option>
+                          {residents.map((resident) => (
+                            <option value={resident.id} key={resident.id}>
+                              {resident.full_name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
                         Staff member
-                      </option>
-                      {staff.map((member) => (
-                        <option value={member.id} key={member.id}>
-                          {member.full_name}
-                        </option>
-                      ))}
-                    </select>
+                        <select name="staffUserId" required defaultValue="">
+                          <option value="" disabled>
+                            Select staff member
+                          </option>
+                          {staff.map((member) => (
+                            <option value={member.id} key={member.id}>
+                              {member.full_name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                     <button className="primary-button" disabled={saving}>
                       {saving ? "Saving..." : "Assign"}
                     </button>
@@ -250,7 +267,12 @@ export default function StaffShiftWorkspace({
                   </label>
                   <label>
                     Date
-                    <input name="shiftDate" type="date" />
+                    <input
+                      name="shiftDate"
+                      type="date"
+                      defaultValue={canadaDate()}
+                      required
+                    />
                   </label>
                   <label>
                     Incoming staff

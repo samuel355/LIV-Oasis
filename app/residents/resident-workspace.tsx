@@ -94,6 +94,35 @@ type Resident = {
 };
 type StaffMember = { id: string; full_name: string };
 
+function canadaDateTime() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const value = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    date: `${value("year")}-${value("month")}-${value("day")}`,
+    time: `${value("hour")}:${value("minute")}`,
+  };
+}
+
+function combineEmergencyContact(name: FormDataEntryValue | null, phone: FormDataEntryValue | null) {
+  return [String(name ?? "").trim(), String(phone ?? "").trim()]
+    .filter(Boolean)
+    .join(" — ");
+}
+
+function splitEmergencyContact(value: string | null) {
+  const [name = "", phone = ""] = (value ?? "").split(" — ");
+  return { name, phone };
+}
+
 export default function ResidentWorkspace({
   initialResidents,
   staff,
@@ -190,6 +219,9 @@ export default function ResidentWorkspace({
   const selectedResident = residents.find(
     (resident) => resident.id === selectedResidentId,
   );
+  const selectedEmergencyContact = splitEmergencyContact(
+    selectedResident?.emergency_contact ?? null,
+  );
 
   async function updateResident(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -197,6 +229,12 @@ export default function ResidentWorkspace({
     setSaving(true);
     const values = Object.fromEntries(
       new FormData(event.currentTarget).entries(),
+    );
+    values.gender =
+      values.gender === "other" ? String(values.genderOther ?? "").trim() : values.gender;
+    values.emergencyContact = combineEmergencyContact(
+      values.emergencyContactName,
+      values.emergencyContactPhone,
     );
     const response = await fetch("/api/residents", {
       method: "PATCH",
@@ -217,10 +255,17 @@ export default function ResidentWorkspace({
     setError("");
     setSaving(true);
     const form = new FormData(event.currentTarget);
+    const values = Object.fromEntries(form.entries());
+    values.gender =
+      values.gender === "other" ? String(values.genderOther ?? "").trim() : values.gender;
+    values.emergencyContact = combineEmergencyContact(
+      values.emergencyContactName,
+      values.emergencyContactPhone,
+    );
     const response = await fetch("/api/residents", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
+      body: JSON.stringify(values),
     });
     const result = (await response.json()) as { error?: string };
     if (!response.ok) {
@@ -413,10 +458,7 @@ export default function ResidentWorkspace({
                       Date of birth
                       <input name="dateOfBirth" type="date" />
                     </label>
-                    <label>
-                      Gender
-                      <input name="gender" placeholder="Optional" />
-                    </label>
+                    <GenderField />
                     <label>
                       Admission date
                       <input name="admissionDate" type="date" />
@@ -440,10 +482,19 @@ export default function ResidentWorkspace({
                       />
                     </label>
                     <label>
-                      Emergency contact
+                      Emergency contact name
                       <input
-                        name="emergencyContact"
-                        placeholder="Name and phone number"
+                        name="emergencyContactName"
+                        placeholder="Full name"
+                      />
+                    </label>
+                    <label>
+                      Emergency contact phone
+                      <input
+                        name="emergencyContactPhone"
+                        type="tel"
+                        inputMode="tel"
+                        placeholder="Phone number"
                       />
                     </label>
                     <label className="full-span">
@@ -630,11 +681,21 @@ export default function ResidentWorkspace({
                     </label>
                     <label>
                       Date
-                      <input name="entryDate" type="date" required />
+                      <input
+                        name="entryDate"
+                        type="date"
+                        defaultValue={canadaDateTime().date}
+                        required
+                      />
                     </label>
                     <label>
                       Time
-                      <input name="entryTime" type="time" required />
+                      <input
+                        name="entryTime"
+                        type="time"
+                        defaultValue={canadaDateTime().time}
+                        required
+                      />
                     </label>
                     <RichTextEditor
                       name="additionalNotes"
@@ -1032,13 +1093,10 @@ export default function ResidentWorkspace({
                             }
                           />
                         </label>
-                        <label>
-                          Gender
-                          <input
-                            name="gender"
-                            defaultValue={selectedResident.gender ?? ""}
-                          />
-                        </label>
+                        <GenderField
+                          key={selectedResident.id}
+                          value={selectedResident.gender}
+                        />
                         <label>
                           Admission date
                           <input
@@ -1069,12 +1127,21 @@ export default function ResidentWorkspace({
                           />
                         </label>
                         <label>
-                          Emergency contact
+                          Emergency contact name
                           <input
-                            name="emergencyContact"
-                            defaultValue={
-                              selectedResident.emergency_contact ?? ""
-                            }
+                            name="emergencyContactName"
+                            defaultValue={selectedEmergencyContact.name}
+                            placeholder="Full name"
+                          />
+                        </label>
+                        <label>
+                          Emergency contact phone
+                          <input
+                            name="emergencyContactPhone"
+                            type="tel"
+                            inputMode="tel"
+                            defaultValue={selectedEmergencyContact.phone}
+                            placeholder="Phone number"
                           />
                         </label>
                         <label className="full-span">
@@ -1335,6 +1402,41 @@ function ResidentActionIcon({
     <svg className="action-menu-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d={path} />
     </svg>
+  );
+}
+
+function GenderField({ value = "" }: { value?: string | null }) {
+  const knownGender = value === "Male" || value === "Female" ? value : "";
+  const [selection, setSelection] = useState(
+    knownGender || (value ? "other" : ""),
+  );
+
+  return (
+    <>
+      <label>
+        Gender
+        <select
+          name="gender"
+          defaultValue={selection}
+          onChange={(event) => setSelection(event.target.value)}
+        >
+          <option value="">Select gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      {selection === "other" && (
+        <label>
+          Specify gender
+          <input
+            name="genderOther"
+            defaultValue={knownGender ? "" : value ?? ""}
+            placeholder="Enter gender"
+          />
+        </label>
+      )}
+    </>
   );
 }
 
