@@ -2,6 +2,7 @@
 
 import {
   MouseEvent as ReactMouseEvent,
+  ReactNode,
   useEffect,
   useRef,
   useState,
@@ -13,6 +14,7 @@ export type TableAction = {
   href?: string;
   onSelect?: () => void;
   danger?: boolean;
+  icon?: ReactNode;
 };
 
 export default function TableActionMenu({
@@ -97,6 +99,7 @@ export default function TableActionMenu({
                   key={action.label}
                   onClick={() => setOpen(false)}
                 >
+                  {action.icon}
                   {action.label}
                 </a>
               ) : (
@@ -110,6 +113,7 @@ export default function TableActionMenu({
                     action.onSelect?.();
                   }}
                 >
+                  {action.icon}
                   {action.label}
                 </button>
               ),

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
 import FileUpload from "@/app/components/file-upload";
@@ -9,6 +9,7 @@ import SearchableSelect from "@/app/components/searchable-select";
 import AssessmentPanel from "@/app/components/assessment-panel";
 import FaceSheetPanel from "@/app/components/face-sheet-panel";
 import ConfirmDialog from "@/app/components/confirm-dialog";
+import TableActionMenu from "@/app/components/table-action-menu";
 
 type Resident = {
   id: string;
@@ -132,10 +133,8 @@ export default function ResidentWorkspace({
   const [printingNotes, setPrintingNotes] = useState(false);
   const [assignResidentId, setAssignResidentId] = useState("");
   const [noteResidentId, setNoteResidentId] = useState("");
-  const [openActionsId, setOpenActionsId] = useState("");
   const [deleteResident, setDeleteResident] = useState<Resident | null>(null);
   const [deletingResident, setDeletingResident] = useState(false);
-  const actionsRef = useRef<HTMLDivElement>(null);
 
   async function createCarePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -158,18 +157,6 @@ export default function ResidentWorkspace({
     }
     setSaving(false);
   }
-
-  useEffect(() => {
-    function closeActions(event: MouseEvent) {
-      if (
-        actionsRef.current &&
-        !actionsRef.current.contains(event.target as Node)
-      )
-        setOpenActionsId("");
-    }
-    document.addEventListener("mousedown", closeActions);
-    return () => document.removeEventListener("mousedown", closeActions);
-  }, []);
 
   useEffect(() => {
     function openResidentFromHash() {
@@ -1253,97 +1240,55 @@ export default function ResidentWorkspace({
                           </span>
                         </td>
                         <td>
-                          <div
-                            className="action-menu"
-                            ref={
-                              openActionsId === resident.id
-                                ? actionsRef
-                                : undefined
-                            }
-                          >
-                            <button
-                              type="button"
-                              className="action-menu-trigger"
-                              aria-expanded={openActionsId === resident.id}
-                              onClick={() =>
-                                setOpenActionsId((current) =>
-                                  current === resident.id ? "" : resident.id,
-                                )
-                              }
-                            >
-                              <span className="action-menu-dots">•••</span>
-                              <span>Actions</span>
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="m6 9 6 6 6-6" />
-                              </svg>
-                            </button>
-                            {openActionsId === resident.id && (
-                              <div className="action-menu-popover" role="menu">
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenActionsId("");
-                                    setNoteResidentId(resident.id);
-                                  }}
-                                >
-                                  <ResidentActionIcon type="note" />
-                                  Add resident note
-                                </button>
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenActionsId("");
-                                    setResidentTab("overview");
-                                    setSelectedResidentId(resident.id);
-                                  }}
-                                >
-                                  <ResidentActionIcon type="edit" />
-                                  View / edit
-                                </button>
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenActionsId("");
-                                    setResidentTab("notes");
-                                    setSelectedResidentId(resident.id);
-                                  }}
-                                >
-                                  <ResidentActionIcon type="note" />
-                                  Resident notes
-                                </button>
-                                {canAssign && (
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={() => {
-                                      setOpenActionsId("");
-                                      setAssignResidentId(resident.id);
-                                    }}
-                                  >
-                                    <ResidentActionIcon type="assign" />
-                                    Assign Staff
-                                  </button>
-                                )}
-                                {canDelete && (
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className="danger-text"
-                                    onClick={() => {
-                                      setOpenActionsId("");
-                                      setDeleteResident(resident);
-                                    }}
-                                  >
-                                    <ResidentActionIcon type="delete" />
-                                    Delete resident
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
+                          <TableActionMenu
+                            actions={[
+                              {
+                                label: "Add resident note",
+                                icon: <ResidentActionIcon type="note" />,
+                                onSelect: () => setNoteResidentId(resident.id),
+                              },
+                              {
+                                label: "View / edit",
+                                icon: <ResidentActionIcon type="edit" />,
+                                onSelect: () => {
+                                  setResidentTab("overview");
+                                  setSelectedResidentId(resident.id);
+                                },
+                              },
+                              {
+                                label: "Resident notes",
+                                icon: <ResidentActionIcon type="note" />,
+                                onSelect: () => {
+                                  setResidentTab("notes");
+                                  setSelectedResidentId(resident.id);
+                                },
+                              },
+                              ...(canAssign
+                                ? [
+                                    {
+                                      label: "Assign Staff",
+                                      icon: (
+                                        <ResidentActionIcon type="assign" />
+                                      ),
+                                      onSelect: () =>
+                                        setAssignResidentId(resident.id),
+                                    },
+                                  ]
+                                : []),
+                              ...(canDelete
+                                ? [
+                                    {
+                                      label: "Delete resident",
+                                      icon: (
+                                        <ResidentActionIcon type="delete" />
+                                      ),
+                                      danger: true,
+                                      onSelect: () => setDeleteResident(resident),
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
                         </td>
                       </tr>
                     ))}
