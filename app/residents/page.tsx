@@ -25,7 +25,6 @@ export default async function ResidentsPage({
         staff={[]}
         canManage={false}
         canDelete={false}
-        canManageCarePlans={false}
         canAssign={false}
         canManageMedications={false}
         initialMedications={[]}
@@ -85,26 +84,6 @@ export default async function ResidentsPage({
                       WHERE d.resident_id = r.id
                         AND concat_ws('', d.general_presentation, d.mood, d.physical_wellbeing,
                           d.activities, d.support_provided, d.support_outcome, d.additional_notes) <> ''), '[]') AS notes_entries
-            ,COALESCE((SELECT json_agg(json_build_object(
-                        'id', cp.id, 'title', cp.title, 'plan_type', cp.plan_type, 'status', cp.status,
-                        'effective_from', cp.effective_from, 'review_date', cp.review_date,
-                        'goals', cp.goals, 'support_strategies', cp.support_strategies,
-                        'risk_considerations', cp.risk_considerations, 'updated_at', cp.updated_at)
-                      ORDER BY CASE WHEN cp.status = 'active' THEN 0 ELSE 1 END, cp.review_date NULLS LAST, cp.updated_at DESC)
-                      FROM resident_care_plans cp
-                      WHERE cp.resident_id = r.id), '[]') AS care_plans
-            ,COALESCE((SELECT json_agg(json_build_object(
-                        'id', a.id, 'period_type', a.period_type, 'period_start', a.period_start,
-                        'period_end', a.period_end, 'assessment_type', a.assessment_type, 'title', a.title,
-                        'overall_summary', a.overall_summary, 'strengths', a.strengths,
-                        'health_wellbeing', a.health_wellbeing, 'daily_living', a.daily_living,
-                        'communication', a.communication, 'behaviour_emotional', a.behaviour_emotional,
-                        'safety_risks', a.safety_risks, 'community_participation', a.community_participation,
-                        'progress_toward_goals', a.progress_toward_goals, 'recommendations', a.recommendations,
-                        'next_review_date', a.next_review_date, 'creator_name', creator.full_name)
-                      ORDER BY a.period_start DESC, a.created_at DESC)
-                      FROM resident_assessments a LEFT JOIN users creator ON creator.id = a.created_by
-                      WHERE a.resident_id = r.id), '[]') AS assessments
      FROM residents r
      LEFT JOIN facilities f ON f.id = r.facility_id
      LEFT JOIN institutions i ON i.id = f.institution_id
@@ -179,48 +158,6 @@ export default async function ResidentsPage({
             : String(entry.logged_at),
       }),
     ),
-    care_plans: (resident.care_plans || []).map(
-      (plan: {
-        effective_from: string | Date;
-        review_date: string | Date | null;
-        updated_at: string | Date;
-      }) => ({
-        ...plan,
-        effective_from:
-          plan.effective_from instanceof Date
-            ? plan.effective_from.toISOString()
-            : String(plan.effective_from),
-        review_date:
-          plan.review_date instanceof Date
-            ? plan.review_date.toISOString()
-            : plan.review_date,
-        updated_at:
-          plan.updated_at instanceof Date
-            ? plan.updated_at.toISOString()
-            : String(plan.updated_at),
-      }),
-    ),
-    assessments: (resident.assessments || []).map(
-      (assessment: {
-        period_start: string | Date;
-        period_end: string | Date;
-        next_review_date: string | Date | null;
-      }) => ({
-        ...assessment,
-        period_start:
-          assessment.period_start instanceof Date
-            ? assessment.period_start.toISOString()
-            : String(assessment.period_start),
-        period_end:
-          assessment.period_end instanceof Date
-            ? assessment.period_end.toISOString()
-            : String(assessment.period_end),
-        next_review_date:
-          assessment.next_review_date instanceof Date
-            ? assessment.next_review_date.toISOString()
-            : assessment.next_review_date,
-      }),
-    ),
   }));
   return (
     <ResidentWorkspace
@@ -241,7 +178,6 @@ export default async function ResidentsPage({
         "administrator",
         "institution_admin",
       ].includes(session.role)}
-      canManageCarePlans={permissions.includes("care_plans.manage")}
       canAssign={permissions.includes("assignments.manage")}
       canManageMedications={permissions.includes("medications.manage")}
       canPrintNotes={[

@@ -6,7 +6,6 @@ import ClientDate from "@/app/components/client-date";
 import FileUpload from "@/app/components/file-upload";
 import RichTextEditor from "@/app/components/rich-text-editor";
 import SearchableSelect from "@/app/components/searchable-select";
-import AssessmentPanel from "@/app/components/assessment-panel";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import TableActionMenu from "@/app/components/table-action-menu";
 import MedicationWorkspace, {
@@ -62,38 +61,6 @@ type Resident = {
     staff: string;
     note: string;
   }[];
-  care_plans: {
-    id: string;
-    title: string;
-    plan_type: string;
-    status: string;
-    effective_from: string;
-    review_date: string | null;
-    goals: string;
-    support_strategies: string;
-    risk_considerations: string;
-    updated_at: string;
-  }[];
-  assessments: {
-    id: string;
-    period_type: string;
-    period_start: string;
-    period_end: string;
-    assessment_type: string;
-    title: string;
-    overall_summary: string;
-    strengths: string;
-    health_wellbeing: string;
-    daily_living: string;
-    communication: string;
-    behaviour_emotional: string;
-    safety_risks: string;
-    community_participation: string;
-    progress_toward_goals: string;
-    recommendations: string;
-    next_review_date: string | null;
-    creator_name: string | null;
-  }[];
 };
 type StaffMember = { id: string; full_name: string };
 
@@ -140,7 +107,6 @@ export default function ResidentWorkspace({
   staff,
   canManage,
   canDelete,
-  canManageCarePlans,
   canAssign,
   canManageMedications,
   initialMedications,
@@ -152,7 +118,6 @@ export default function ResidentWorkspace({
   staff: StaffMember[];
   canManage: boolean;
   canDelete: boolean;
-  canManageCarePlans: boolean;
   canAssign: boolean;
   canManageMedications: boolean;
   initialMedications: Medication[];
@@ -171,8 +136,6 @@ export default function ResidentWorkspace({
     | "overview"
     | "mar"
     | "notes"
-    | "care-plans"
-    | "assessments"
     | "documents"
   >("overview");
   const [printingNotes, setPrintingNotes] = useState(false);
@@ -181,28 +144,6 @@ export default function ResidentWorkspace({
   const [createdNoteId, setCreatedNoteId] = useState("");
   const [deleteResident, setDeleteResident] = useState<Resident | null>(null);
   const [deletingResident, setDeletingResident] = useState(false);
-
-  async function createCarePlan(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedResident) return;
-    setError("");
-    setSaving(true);
-    const values = Object.fromEntries(
-      new FormData(event.currentTarget).entries(),
-    );
-    const response = await fetch("/api/care-plans", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...values, residentId: selectedResident.id }),
-    });
-    const result = (await response.json()) as { error?: string };
-    if (!response.ok) setError(result.error ?? "Unable to create care plan");
-    else {
-      event.currentTarget.reset();
-      router.refresh();
-    }
-    setSaving(false);
-  }
 
   useEffect(() => {
     function openResidentFromHash() {
@@ -896,26 +837,6 @@ export default function ResidentWorkspace({
                     <span>{selectedResident.notes_entries.length}</span>
                   </button>
                   <button
-                    className={residentTab === "care-plans" ? "selected" : ""}
-                    onClick={() => setResidentTab("care-plans")}
-                  >
-                    Care plans{" "}
-                    <span>
-                      {
-                        selectedResident.care_plans.filter(
-                          (plan) => plan.status === "active",
-                        ).length
-                      }
-                    </span>
-                  </button>
-                  <button
-                    className={residentTab === "assessments" ? "selected" : ""}
-                    onClick={() => setResidentTab("assessments")}
-                  >
-                    Assessments{" "}
-                    <span>{selectedResident.assessments.length}</span>
-                  </button>
-                  <button
                     className={residentTab === "documents" ? "selected" : ""}
                     onClick={() => setResidentTab("documents")}
                   >
@@ -946,163 +867,33 @@ export default function ResidentWorkspace({
                         <span className="eyebrow">Resident journal</span>
                         <h4>{selectedResident.full_name}'s notes</h4>
                       </div>
-                      {canPrintNotes && (
-                        <button
-                          className="primary-button"
-                          onClick={() => {
-                            setPrintingNotes(true);
-                            window.setTimeout(() => {
-                              window.print();
-                              setPrintingNotes(false);
-                            }, 80);
-                          }}
-                        >
-                          Print notes
-                        </button>
-                      )}
+                      <div className="resident-notes-actions">
+                        {canManage && (
+                          <button
+                            className="primary-button"
+                            onClick={() => setNoteResidentId(selectedResident.id)}
+                          >
+                            + Add resident note
+                          </button>
+                        )}
+                        {canPrintNotes && (
+                          <button
+                            className="subtle-button"
+                            onClick={() => {
+                              setPrintingNotes(true);
+                              window.setTimeout(() => {
+                                window.print();
+                                setPrintingNotes(false);
+                              }, 80);
+                            }}
+                          >
+                            Print notes
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <NotesTimeline entries={selectedResident.notes_entries} />
                   </div>
-                ) : residentTab === "care-plans" ? (
-                  <div className="resident-modal-body">
-                    <div className="resident-notes-toolbar">
-                      <div>
-                        <span className="eyebrow">
-                          Structured support planning
-                        </span>
-                        <h4>{selectedResident.full_name}'s care plans</h4>
-                        <p className="page-intro">
-                          Keep goals, support strategies, risks, and review
-                          dates current.
-                        </p>
-                      </div>
-                    </div>
-                    {selectedResident.care_plans.length ? (
-                      <div className="care-plan-list">
-                        {selectedResident.care_plans.map((plan) => (
-                          <article className="care-plan-card" key={plan.id}>
-                            <div className="care-plan-card-head">
-                              <div>
-                                <strong>{plan.title}</strong>
-                                <span>
-                                  {plan.plan_type.replaceAll("_", " ")} ·{" "}
-                                  {plan.status}
-                                </span>
-                              </div>
-                              {plan.review_date && (
-                                <span
-                                  className={
-                                    new Date(plan.review_date) < new Date() &&
-                                    plan.status === "active"
-                                      ? "status-pill warning"
-                                      : "status-pill ok"
-                                  }
-                                >
-                                  Review{" "}
-                                  <ClientDate
-                                    value={plan.review_date}
-                                    mode="date"
-                                  />
-                                </span>
-                              )}
-                            </div>
-                            <div className="care-plan-copy">
-                              <p>
-                                <b>Goals</b>
-                                {plan.goals || "Not recorded"}
-                              </p>
-                              <p>
-                                <b>Support strategies</b>
-                                {plan.support_strategies || "Not recorded"}
-                              </p>
-                              {plan.risk_considerations && (
-                                <p>
-                                  <b>Risk considerations</b>
-                                  {plan.risk_considerations}
-                                </p>
-                              )}
-                            </div>
-                          </article>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="empty-state compact">
-                        No care plans recorded yet.
-                      </div>
-                    )}
-                    {canManageCarePlans && (
-                      <form
-                        className="resident-form care-plan-form"
-                        onSubmit={createCarePlan}
-                      >
-                        <h4>Add care plan</h4>
-                        <div className="form-grid">
-                          <label>
-                            Title
-                            <input
-                              name="title"
-                              placeholder="e.g. Personal support plan"
-                              required
-                            />
-                          </label>
-                          <label>
-                            Plan type
-                            <select name="planType" defaultValue="support">
-                              <option value="support">Support</option>
-                              <option value="health">Health</option>
-                              <option value="behaviour">Behaviour</option>
-                              <option value="communication">
-                                Communication
-                              </option>
-                              <option value="daily_living">Daily living</option>
-                            </select>
-                          </label>
-                          <label>
-                            Effective from
-                            <input
-                              name="effectiveFrom"
-                              type="date"
-                              required
-                              defaultValue={new Date()
-                                .toISOString()
-                                .slice(0, 10)}
-                            />
-                          </label>
-                          <label>
-                            Review date
-                            <input name="reviewDate" type="date" />
-                          </label>
-                          <label className="full-span">
-                            Goals
-                            <textarea name="goals" rows={3} />
-                          </label>
-                          <label className="full-span">
-                            Support strategies
-                            <textarea name="supportStrategies" rows={3} />
-                          </label>
-                          <label className="full-span">
-                            Risk considerations
-                            <textarea name="riskConsiderations" rows={2} />
-                          </label>
-                        </div>
-                        {error && <div className="form-error">{error}</div>}
-                        <div className="form-actions">
-                          <button className="primary-button" disabled={saving}>
-                            {saving ? "Saving..." : "Save care plan"}
-                          </button>
-                        </div>
-                      </form>
-                    )}
-                  </div>
-                ) : residentTab === "assessments" ? (
-                  <AssessmentPanel
-                    residentId={selectedResident.id}
-                    residentName={selectedResident.full_name}
-                    initialAssessments={selectedResident.assessments}
-                    canEdit={canManage}
-                    canDelete={canPrintNotes}
-                    canPrint={canPrintNotes}
-                  />
                 ) : residentTab === "documents" ? (
                   <div className="resident-modal-body">
                     <div className="resident-notes-toolbar">
@@ -1437,7 +1228,7 @@ export default function ResidentWorkspace({
             ? `${deleteResident.full_name}'s profile and all related records will be permanently removed.`
             : ""
         }
-        warning="Warning: This cannot be undone. It will delete the resident's notes, care plans, assessments, medications, assignments, and care documentation."
+        warning="Warning: This cannot be undone. It will delete the resident's notes, medications, assignments, and care documentation."
         onCancel={() => {
           if (!deletingResident) setDeleteResident(null);
         }}

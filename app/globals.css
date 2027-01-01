@@ -359,6 +359,13 @@ button {
 .resident-profile-page .resident-notes-toolbar {
     padding-top: 0;
 }
+.resident-notes-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
 .resident-profile-page .care-plan-list,
 .resident-profile-page .assessment-list {
     gap: 14px;
