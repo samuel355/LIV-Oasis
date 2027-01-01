@@ -4021,13 +4021,15 @@ textarea:focus-visible {
     border-color: #cbd9de;
     background: #f7f8f8;
 }
-.danger-button {
+.primary-button.danger-button {
     background: #c0392b;
     border-color: #c0392b;
+    color: #fff;
 }
-.danger-button:hover {
+.primary-button.danger-button:hover:not(:disabled) {
     background: #a5281d;
     border-color: #a5281d;
+    color: #fff;
 }
 .primary-button.danger-button:hover:not(:disabled) {
     box-shadow: 0 8px 18px rgba(192, 57, 43, 0.24);
