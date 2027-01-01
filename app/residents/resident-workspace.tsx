@@ -374,9 +374,6 @@ export default function ResidentWorkspace({
           <a className="nav-item" href="/staff-shifts">
             Staff & shifts <span>♙</span>
           </a>
-          <a className="nav-item" href="/operations">
-            House operations <span>⌂</span>
-          </a>
           <a className="nav-item" href="/reports">
             Reports <span>▤</span>
           </a>

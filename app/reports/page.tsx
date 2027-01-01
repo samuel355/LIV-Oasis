@@ -29,11 +29,6 @@ const reportLinks = [
     "/behaviour",
     "Review ABC documentation and resident wellbeing trends.",
   ],
-  [
-    "House operations",
-    "/operations",
-    "Review cleaning and maintenance activity.",
-  ],
 ];
 
 export default async function ReportsPage() {
@@ -95,9 +90,6 @@ export default async function ReportsPage() {
           </a>
           <a className="nav-item" href="/behaviour">
             Behaviour <span>◌</span>
-          </a>
-          <a className="nav-item" href="/operations">
-            House operations <span>⌂</span>
           </a>
           <a className="nav-item active" href="/reports">
             Reports <span>▤</span>

@@ -14,7 +14,6 @@ export type DashboardData = {
     medicationRecordsToday: number;
     openIncidents: number;
     upcomingAppointments: number;
-    outstandingMaintenance: number;
   };
   completion: {
     day: string;
@@ -50,7 +49,6 @@ export async function getDashboardData(
     medicationCounts,
     incidentCounts,
     appointmentCounts,
-    maintenanceCounts,
     completion,
     activity,
     openWork,
@@ -91,11 +89,6 @@ export async function getDashboardData(
       `SELECT count(*)::text AS total FROM appointments
        WHERE appointment_at >= now() AND status = 'scheduled' AND ${residentScope}`,
       params,
-    ),
-    query<{ total: string }>(
-      `SELECT count(*)::text AS total FROM maintenance_requests
-       WHERE status IN ('open', 'in_progress')`,
-      [],
     ),
     query<{ day: string; completed: string; total: string }>(
       `SELECT dates.day::date::text AS day,
@@ -140,9 +133,6 @@ export async function getDashboardData(
          UNION ALL
          SELECT 'Handover', 'Open shift handover requires attention', '/staff-shifts', h.created_at
          FROM shift_handover_notes h WHERE h.status = 'open'
-         UNION ALL
-         SELECT 'Maintenance', 'Outstanding maintenance request', '/operations', m.reported_at
-         FROM maintenance_requests m WHERE m.status IN ('open', 'in_progress')
        ) work ORDER BY created_at DESC LIMIT 6`,
       params,
     ),
@@ -160,7 +150,6 @@ export async function getDashboardData(
       medicationRecordsToday: Number(medicationCounts.rows[0]?.total ?? 0),
       openIncidents: Number(incidentCounts.rows[0]?.total ?? 0),
       upcomingAppointments: Number(appointmentCounts.rows[0]?.total ?? 0),
-      outstandingMaintenance: Number(maintenanceCounts.rows[0]?.total ?? 0),
     },
     completion: completion.rows.map((row) => ({
       day: row.day,

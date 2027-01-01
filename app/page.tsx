@@ -88,9 +88,6 @@ export default async function Dashboard() {
           <a className="nav-item" href="/account">
             My account <span>◉</span>
           </a>
-          <a className="nav-item" href="/operations">
-            House operations <span>⌂</span>
-          </a>
           <a className="nav-item" href="/reports">
             Reports <span>▤</span>
           </a>
@@ -222,13 +219,6 @@ export default async function Dashboard() {
                 "green",
                 "Scheduled",
               ],
-              [
-                "Maintenance requests",
-                dashboard?.metrics.outstandingMaintenance ?? 0,
-                "/operations",
-                "amber",
-                "Open or in progress",
-              ],
             ].map(([label, value, href, tone, note]) => (
               <a
                 className={`metric-card ${tone}`}
@@ -341,9 +331,6 @@ export default async function Dashboard() {
                   <span className="eyebrow">Attention required</span>
                   <h3>Open work</h3>
                 </div>
-                <a className="text-button" href="/operations">
-                  View all →
-                </a>
               </div>
               {dashboard?.openWork.length ? (
                 <div className="open-work-list">
