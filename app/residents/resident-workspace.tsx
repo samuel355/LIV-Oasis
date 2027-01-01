@@ -130,7 +130,6 @@ export default function ResidentWorkspace({
   canDelete,
   canManageCarePlans,
   canAssign,
-  canViewInstitutions,
   canPrintNotes,
   initialSelectedResidentId = "",
 }: {
@@ -140,7 +139,6 @@ export default function ResidentWorkspace({
   canDelete: boolean;
   canManageCarePlans: boolean;
   canAssign: boolean;
-  canViewInstitutions: boolean;
   canPrintNotes: boolean;
   initialSelectedResidentId?: string;
 }) {
@@ -1259,8 +1257,6 @@ export default function ResidentWorkspace({
                     <tr>
                       <th>Resident</th>
                       <th>Resident number</th>
-                      <th>Institution</th>
-                      <th>Facility</th>
                       <th>Assigned staff</th>
                       <th>Admission</th>
                       <th>Status</th>
@@ -1285,19 +1281,6 @@ export default function ResidentWorkspace({
                           </button>
                         </td>
                         <td>{resident.resident_number}</td>
-                        <td>
-                          {canViewInstitutions && resident.institution_id ? (
-                            <a
-                              className="table-link"
-                              href={`/institutions?institutionId=${resident.institution_id}`}
-                            >
-                              <strong>{resident.institution_name}</strong>
-                            </a>
-                          ) : (
-                            resident.institution_name || "Not assigned"
-                          )}
-                        </td>
-                        <td>{resident.facility_name || "Not assigned"}</td>
                         <td>
                           {resident.assigned_staff.length
                             ? resident.assigned_staff
