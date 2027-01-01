@@ -17,7 +17,7 @@ const pool = new Pool({
 
 const residents = [
   {
-    number: "DEMO-001",
+    number: "RES0201",
     name: "Amara Johnson",
     dob: "2001-04-18",
     gender: "Female",
@@ -39,7 +39,7 @@ const residents = [
     grade: "Vocational program",
   },
   {
-    number: "DEMO-002",
+    number: "RES0202",
     name: "Noah Williams",
     dob: "1998-09-02",
     gender: "Male",
@@ -60,7 +60,7 @@ const residents = [
     grade: "Level 2",
   },
   {
-    number: "DEMO-003",
+    number: "RES0203",
     name: "Sofia Martinez",
     dob: "2005-01-27",
     gender: "Female",
@@ -81,7 +81,7 @@ const residents = [
     grade: "Grade 12",
   },
   {
-    number: "DEMO-004",
+    number: "RES0204",
     name: "Ethan Brown",
     dob: "1987-11-11",
     gender: "Male",
@@ -102,7 +102,7 @@ const residents = [
     grade: "N/A",
   },
   {
-    number: "DEMO-005",
+    number: "RES0205",
     name: "Liam Chen",
     dob: "2010-07-30",
     gender: "Male",
@@ -123,7 +123,7 @@ const residents = [
     grade: "Grade 10",
   },
   {
-    number: "DEMO-006",
+    number: "RES0206",
     name: "Grace Okafor",
     dob: "1976-03-16",
     gender: "Female",

@@ -19,7 +19,7 @@ const pool = new Pool({
 
 const residentsToSeed = [
   [
-    "RES-108",
+    "RES0108",
     "Elena Rostova",
     "1951-12-04",
     "Female",
@@ -28,7 +28,7 @@ const residentsToSeed = [
     "Low sugar",
   ],
   [
-    "RES-109",
+    "RES0109",
     "Arthur Henderson",
     "1948-06-22",
     "Male",
@@ -37,7 +37,7 @@ const residentsToSeed = [
     "Low sodium",
   ],
   [
-    "RES-110",
+    "RES0110",
     "Maya Patel",
     "1995-02-19",
     "Female",
@@ -46,7 +46,7 @@ const residentsToSeed = [
     "No dietary restrictions",
   ],
   [
-    "RES-111",
+    "RES0111",
     "Jonah Williams",
     "1982-08-06",
     "Male",
@@ -213,7 +213,7 @@ try {
   }
   const demoNotes = [
     [
-      "RES-108",
+      "RES0108",
       0,
       "morning",
       primaryStaffId,
@@ -223,7 +223,7 @@ try {
       "Morning check-in completed.",
     ],
     [
-      "RES-108",
+      "RES0108",
       1,
       "afternoon",
       incomingStaffId,
@@ -233,7 +233,7 @@ try {
       "No concerns raised during handover.",
     ],
     [
-      "RES-109",
+      "RES0109",
       0,
       "morning",
       primaryStaffId,
@@ -243,7 +243,7 @@ try {
       "Continue offering extra time for transitions.",
     ],
     [
-      "RES-110",
+      "RES0110",
       2,
       "night",
       incomingStaffId,
@@ -253,7 +253,7 @@ try {
       "Sleep routine appeared consistent.",
     ],
     [
-      "RES-111",
+      "RES0111",
       3,
       "afternoon",
       primaryStaffId,
@@ -306,7 +306,7 @@ try {
     );
   }
   const resident = await pool.query(
-    "SELECT id, facility_id FROM residents WHERE resident_number = 'RES-108'",
+    "SELECT id, facility_id FROM residents WHERE resident_number = 'RES0108'",
   );
   await pool.query(
     `INSERT INTO medications (
@@ -380,7 +380,7 @@ try {
        outstanding_tasks, general_instructions
      )
      SELECT $1, current_date, 'morning', $2, $2,
-            'RES-108 has a medical appointment coming up.',
+            'RES0108 has a medical appointment coming up.',
             'No new health concerns observed.',
             'Morning medication administered as scheduled.',
             'Confirm transport arrangements for the appointment.',

@@ -102,6 +102,11 @@ export async function PATCH(request: Request) {
       { error: "Resident number and full name are required" },
       { status: 400 },
     );
+  if (!/^RES[0-9]{4}$/.test(residentNumber))
+    return NextResponse.json(
+      { error: "Resident number must use the format RES####, such as RES9834" },
+      { status: 400 },
+    );
   if (!isValidPhoneNumber(body.phone))
     return NextResponse.json(
       { error: "Phone number must contain 10 to 15 digits and no letters" },
@@ -304,12 +309,18 @@ export async function POST(request: Request) {
   try {
     const numberResult = await getPool().query<{ next_number: number }>(
       `SELECT COALESCE(MAX(
-         CASE WHEN resident_number ~ '^RES-[0-9]+$'
-         THEN substring(resident_number FROM 5)::int ELSE 0 END
+         CASE WHEN resident_number ~ '^RES[0-9]{4}$'
+         THEN substring(resident_number FROM 4)::int ELSE 0 END
        ), 0) + 1 AS next_number
        FROM residents`,
     );
-    const residentNumber = `RES-${String(numberResult.rows[0].next_number).padStart(3, "0")}`;
+    const nextNumber = Number(numberResult.rows[0].next_number);
+    if (nextNumber > 9999)
+      return NextResponse.json(
+        { error: "No resident numbers are available" },
+        { status: 409 },
+      );
+    const residentNumber = `RES${String(nextNumber).padStart(4, "0")}`;
     const result = await getPool().query<{ id: string }>(
       `INSERT INTO residents (
          resident_number, full_name, date_of_birth, gender, admission_date,
