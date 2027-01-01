@@ -24,7 +24,12 @@ export default function LoginForm() {
       window.location.assign("/");
     } catch (loginError) {
       setError(
-        loginError instanceof Error ? loginError.message : "Unable to sign in",
+        loginError instanceof TypeError &&
+          loginError.message.toLowerCase().includes("fetch")
+          ? "No internet connection. Check your network connection and try again."
+          : loginError instanceof Error
+            ? loginError.message
+            : "Unable to sign in",
       );
     } finally {
       setLoading(false);

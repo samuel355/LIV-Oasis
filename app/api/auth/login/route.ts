@@ -3,6 +3,26 @@ import { NextResponse } from "next/server";
 import { createSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 
+function isConnectivityError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code =
+    "code" in error && typeof error.code === "string" ? error.code : "";
+  const message =
+    "message" in error && typeof error.message === "string"
+      ? error.message.toLowerCase()
+      : "";
+  return [
+    "ENOTFOUND",
+    "EAI_AGAIN",
+    "ENETUNREACH",
+    "EHOSTUNREACH",
+    "ETIMEDOUT",
+    "ECONNREFUSED",
+    "ECONNRESET",
+    "EPIPE",
+  ].includes(code) || message.includes("getaddrinfo");
+}
+
 export async function POST(request: Request) {
   let body: { email?: string; password?: string };
   try {
@@ -66,7 +86,11 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Login failed", error);
     return NextResponse.json(
-      { error: "Authentication service unavailable" },
+      {
+        error: isConnectivityError(error)
+          ? "No internet connection. Check your network connection and try again."
+          : "Unable to sign in right now. Please try again.",
+      },
       { status: 503 },
     );
   }
