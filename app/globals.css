@@ -260,6 +260,7 @@ button {
     position: sticky;
     top: 0;
     z-index: 6;
+    margin-bottom: 24px;
     padding: 30px max(28px, calc((100vw - 1180px) / 2)) 24px;
     background: linear-gradient(135deg, #ffffff 0%, #eef8f2 100%);
     box-shadow: 0 1px 0 rgba(31, 78, 54, 0.08);
@@ -429,6 +430,40 @@ button {
 }
 .resident-note-attachment-step {
     padding: 24px 28px 28px;
+}
+.note-entry-mode {
+    display: flex;
+    gap: 8px;
+    margin: 0 28px;
+    padding-top: 22px;
+}
+.note-entry-mode button {
+    padding: 10px 14px;
+    border: 1px solid #dcebe3;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+.note-entry-mode button.selected {
+    border-color: #acd6b8;
+    background: #e8f6ed;
+    color: #176b49;
+}
+.note-upload-choice {
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    border: 1px dashed #b9d8c2;
+    border-radius: 12px;
+    background: #f7fcf8;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.note-upload-choice strong {
+    color: var(--navy);
 }
 .resident-note-success {
     display: flex;

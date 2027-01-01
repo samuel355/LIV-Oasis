@@ -138,9 +138,11 @@ export default function ResidentWorkspace({
     | "notes"
     | "documents"
   >("overview");
-  const [printingNotes, setPrintingNotes] = useState(false);
   const [assignResidentId, setAssignResidentId] = useState("");
   const [noteResidentId, setNoteResidentId] = useState("");
+  const [noteEntryMode, setNoteEntryMode] = useState<"write" | "upload">(
+    "write",
+  );
   const [createdNoteId, setCreatedNoteId] = useState("");
   const [deleteResident, setDeleteResident] = useState<Resident | null>(null);
   const [deletingResident, setDeletingResident] = useState(false);
@@ -189,6 +191,12 @@ export default function ResidentWorkspace({
   function closeResident() {
     setSelectedResidentId("");
     router.push("/residents");
+  }
+
+  function closeNoteDialog() {
+    setNoteResidentId("");
+    setCreatedNoteId("");
+    setNoteEntryMode("write");
   }
 
   async function updateResident(event: FormEvent<HTMLFormElement>) {
@@ -594,8 +602,7 @@ export default function ResidentWorkspace({
               role="presentation"
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
-                  setNoteResidentId("");
-                  setCreatedNoteId("");
+                  closeNoteDialog();
                 }
               }}
             >
@@ -622,8 +629,7 @@ export default function ResidentWorkspace({
                     className="icon-close"
                     aria-label="Close add resident note dialog"
                     onClick={() => {
-                      setNoteResidentId("");
-                      setCreatedNoteId("");
+                      closeNoteDialog();
                     }}
                   >
                     ×
@@ -650,8 +656,7 @@ export default function ResidentWorkspace({
                         type="button"
                         className="primary-button"
                         onClick={() => {
-                          setNoteResidentId("");
-                          setCreatedNoteId("");
+                          closeNoteDialog();
                         }}
                       >
                         Done
@@ -659,6 +664,23 @@ export default function ResidentWorkspace({
                     </div>
                   </div>
                 ) : (
+                <>
+                <div className="note-entry-mode" role="tablist" aria-label="Resident note entry method">
+                  <button
+                    type="button"
+                    className={noteEntryMode === "write" ? "selected" : ""}
+                    onClick={() => setNoteEntryMode("write")}
+                  >
+                    Type and save
+                  </button>
+                  <button
+                    type="button"
+                    className={noteEntryMode === "upload" ? "selected" : ""}
+                    onClick={() => setNoteEntryMode("upload")}
+                  >
+                    Upload document
+                  </button>
+                </div>
                 <form className="resident-form" onSubmit={createResidentNote}>
                   <input
                     type="hidden"
@@ -700,54 +722,67 @@ export default function ResidentWorkspace({
                         required
                       />
                     </label>
-                    <RichTextEditor
-                      name="additionalNotes"
-                      label="Observations"
-                    />
-                    <label>
-                      General presentation
-                      <textarea
-                        name="generalPresentation"
-                        rows={2}
-                        placeholder="Objective presentation..."
-                      />
-                    </label>
-                    <label>
-                      Mood and emotional well-being
-                      <textarea
-                        name="mood"
-                        rows={2}
-                        placeholder="Mood and engagement..."
-                      />
-                    </label>
-                    <label>
-                      Physical well-being
-                      <textarea name="physicalWellbeing" rows={2} />
-                    </label>
-                    <label>
-                      Personal hygiene
-                      <textarea name="personalHygiene" rows={2} />
-                    </label>
-                    <label>
-                      Meals and nutrition
-                      <textarea name="mealsNutrition" rows={2} />
-                    </label>
-                    <label>
-                      Fluid intake
-                      <textarea name="fluidIntake" rows={2} />
-                    </label>
-                    <label>
-                      Activities
-                      <textarea name="activities" rows={2} />
-                    </label>
-                    <label>
-                      Support provided
-                      <textarea name="supportProvided" rows={2} />
-                    </label>
-                    <label className="full-span">
-                      Outcome of support
-                      <textarea name="supportOutcome" rows={2} />
-                    </label>
+                    {noteEntryMode === "write" ? (
+                      <>
+                        <RichTextEditor
+                          name="additionalNotes"
+                          label="Observations"
+                        />
+                        <label>
+                          General presentation
+                          <textarea
+                            name="generalPresentation"
+                            rows={2}
+                            placeholder="Objective presentation..."
+                          />
+                        </label>
+                        <label>
+                          Mood and emotional well-being
+                          <textarea
+                            name="mood"
+                            rows={2}
+                            placeholder="Mood and engagement..."
+                          />
+                        </label>
+                        <label>
+                          Physical well-being
+                          <textarea name="physicalWellbeing" rows={2} />
+                        </label>
+                        <label>
+                          Personal hygiene
+                          <textarea name="personalHygiene" rows={2} />
+                        </label>
+                        <label>
+                          Meals and nutrition
+                          <textarea name="mealsNutrition" rows={2} />
+                        </label>
+                        <label>
+                          Fluid intake
+                          <textarea name="fluidIntake" rows={2} />
+                        </label>
+                        <label>
+                          Activities
+                          <textarea name="activities" rows={2} />
+                        </label>
+                        <label>
+                          Support provided
+                          <textarea name="supportProvided" rows={2} />
+                        </label>
+                        <label className="full-span">
+                          Outcome of support
+                          <textarea name="supportOutcome" rows={2} />
+                        </label>
+                      </>
+                    ) : (
+                      <div className="note-upload-choice full-span">
+                        <strong>Upload a resident note document</strong>
+                        <span>
+                          Continue with the date, shift, and status below. After
+                          the note record is created, upload the Word or PDF
+                          document securely.
+                        </span>
+                      </div>
+                    )}
                   </div>
                   {error && <div className="form-error">{error}</div>}
                   <div className="form-actions">
@@ -762,17 +797,22 @@ export default function ResidentWorkspace({
                       Cancel
                     </button>
                     <button className="primary-button" disabled={saving}>
-                      {saving ? "Saving..." : "Save resident note"}
+                      {saving
+                        ? "Saving..."
+                        : noteEntryMode === "upload"
+                          ? "Continue to document upload"
+                          : "Save resident note"}
                     </button>
                   </div>
                 </form>
+                </>
                 )}
               </section>
             </div>
           )}
           {selectedResident && (
             <div
-              className={`resident-modal-overlay resident-profile-overlay ${printingNotes ? "resident-notes-print-mode" : ""}`}
+              className="resident-modal-overlay resident-profile-overlay"
               role="presentation"
             >
               <section
@@ -876,19 +916,15 @@ export default function ResidentWorkspace({
                             + Add resident note
                           </button>
                         )}
-                        {canPrintNotes && (
-                          <button
+                        {canPrintNotes && selectedResident.notes_entries.length > 0 && (
+                          <a
                             className="subtle-button"
-                            onClick={() => {
-                              setPrintingNotes(true);
-                              window.setTimeout(() => {
-                                window.print();
-                                setPrintingNotes(false);
-                              }, 80);
-                            }}
+                            href={`/api/exports/resident-notes/all?format=pdf&residentId=${encodeURIComponent(selectedResident.id)}&view=1`}
+                            target="_blank"
+                            rel="noreferrer"
                           >
-                            Print notes
-                          </button>
+                            Print all notes
+                          </a>
                         )}
                       </div>
                     </div>
