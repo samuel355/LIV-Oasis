@@ -178,6 +178,7 @@ export default function ResidentWorkspace({
   const [printingNotes, setPrintingNotes] = useState(false);
   const [assignResidentId, setAssignResidentId] = useState("");
   const [noteResidentId, setNoteResidentId] = useState("");
+  const [createdNoteId, setCreatedNoteId] = useState("");
   const [deleteResident, setDeleteResident] = useState<Resident | null>(null);
   const [deletingResident, setDeletingResident] = useState(false);
 
@@ -361,12 +362,14 @@ export default function ResidentWorkspace({
       headers: { "content-type": "application/json" },
       body: JSON.stringify(values),
     });
-    const result = (await response.json()) as { error?: string };
+    const result = (await response.json()) as { error?: string; id?: string };
     if (!response.ok) {
       setError(result.error ?? "Unable to save resident note");
-    } else {
-      setNoteResidentId("");
+    } else if (result.id) {
+      setCreatedNoteId(result.id);
       router.refresh();
+    } else {
+      setError("Resident note was not created. Please try again.");
     }
     setSaving(false);
   }
@@ -649,7 +652,10 @@ export default function ResidentWorkspace({
               className="resident-modal-overlay"
               role="presentation"
               onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setNoteResidentId("");
+                if (event.target === event.currentTarget) {
+                  setNoteResidentId("");
+                  setCreatedNoteId("");
+                }
               }}
             >
               <section
@@ -674,11 +680,44 @@ export default function ResidentWorkspace({
                     type="button"
                     className="icon-close"
                     aria-label="Close add resident note dialog"
-                    onClick={() => setNoteResidentId("")}
+                    onClick={() => {
+                      setNoteResidentId("");
+                      setCreatedNoteId("");
+                    }}
                   >
                     ×
                   </button>
                 </div>
+                {createdNoteId ? (
+                  <div className="resident-note-attachment-step">
+                    <div className="resident-note-success">
+                      <span className="resident-note-success-icon">✓</span>
+                      <div>
+                        <strong>Resident note created</strong>
+                        <p>
+                          Attach the supporting Word or PDF document now, or
+                          close this window and add it later.
+                        </p>
+                      </div>
+                    </div>
+                    <FileUpload
+                      entityType="resident_note"
+                      entityId={createdNoteId}
+                    />
+                    <div className="form-actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => {
+                          setNoteResidentId("");
+                          setCreatedNoteId("");
+                        }}
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ) : (
                 <form className="resident-form" onSubmit={createResidentNote}>
                   <input
                     type="hidden"
@@ -774,7 +813,10 @@ export default function ResidentWorkspace({
                     <button
                       type="button"
                       className="subtle-button"
-                      onClick={() => setNoteResidentId("")}
+                      onClick={() => {
+                        setNoteResidentId("");
+                        setCreatedNoteId("");
+                      }}
                     >
                       Cancel
                     </button>
@@ -783,6 +825,7 @@ export default function ResidentWorkspace({
                     </button>
                   </div>
                 </form>
+                )}
               </section>
             </div>
           )}

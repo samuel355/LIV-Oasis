@@ -365,6 +365,42 @@ button {
 .resident-profile-page .embedded-mar-page .mar-heading-row {
     margin-top: 0;
 }
+.resident-note-attachment-step {
+    padding: 24px 28px 28px;
+}
+.resident-note-success {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid #cfe8d8;
+    border-radius: 12px;
+    background: #f1fbf4;
+    color: #245b40;
+}
+.resident-note-success-icon {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: #2c9b65;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+}
+.resident-note-success strong {
+    display: block;
+    margin-bottom: 3px;
+}
+.resident-note-success p {
+    margin: 0;
+    color: #557363;
+    font-size: 12px;
+    line-height: 1.5;
+}
 .profile-back-button {
     display: block;
     margin-bottom: 18px;
