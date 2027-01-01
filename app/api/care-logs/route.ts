@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const permissions = await getUserPermissions(session.id);
   if (!permissions.includes("care_logs.create")) {
     return NextResponse.json(
-      { error: "You do not have permission to create care logs" },
+      { error: "You do not have permission to create resident notes" },
       { status: 403 },
     );
   }
@@ -123,9 +123,9 @@ export async function POST(request: Request) {
     );
     return NextResponse.json({ id: result.rows[0].id }, { status: 201 });
   } catch (error) {
-    console.error("Care log creation failed", error);
+    console.error("Resident note creation failed", error);
     return NextResponse.json(
-      { error: "Unable to create care log" },
+      { error: "Unable to create resident note" },
       { status: 500 },
     );
   }
@@ -138,7 +138,7 @@ export async function PATCH(request: Request) {
   const permissions = await getUserPermissions(session.id);
   if (!permissions.includes("care_logs.manage"))
     return NextResponse.json(
-      { error: "You do not have permission to edit care logs" },
+      { error: "You do not have permission to edit resident notes" },
       { status: 403 },
     );
   const body = (await request.json()) as Record<string, string>;
@@ -206,7 +206,7 @@ export async function DELETE(request: Request) {
   const permissions = await getUserPermissions(session.id);
   if (!permissions.includes("care_logs.manage"))
     return NextResponse.json(
-      { error: "You do not have permission to delete care logs" },
+      { error: "You do not have permission to delete resident notes" },
       { status: 403 },
     );
   const id = new URL(request.url).searchParams.get("id");
