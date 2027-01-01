@@ -3006,8 +3006,8 @@ td strong {
     cursor: pointer;
 }
 .modal-cancel-button:hover {
-    border-color: #a9dce2;
-    background: #f5fcfd;
+    border-color: #cbd9de;
+    background: #f7f8f8;
 }
 .form-grid input,
 .form-grid select,
@@ -3969,6 +3969,15 @@ textarea:focus-visible {
 .delete-confirmation-modal {
     width: min(460px, calc(100vw - 2rem));
 }
+.delete-confirmation-modal .resident-modal-head {
+    border-bottom-color: #f1d1cd;
+    background: #fff8f7;
+}
+.delete-confirmation-modal .icon-close:hover {
+    border-color: #c0392b;
+    background: #fff0ee;
+    color: #c0392b;
+}
 .delete-confirmation-body {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -3992,7 +4001,7 @@ textarea:focus-visible {
     place-items: center;
     border-radius: 50%;
     background: #fff0ee;
-    color: #a44a4a;
+    color: #c0392b;
     font-weight: 800;
 }
 .confirmation-actions {
@@ -4009,16 +4018,19 @@ textarea:focus-visible {
     font-weight: 700;
 }
 .modal-cancel-button:hover {
-    border-color: var(--teal);
-    background: var(--teal-soft);
+    border-color: #cbd9de;
+    background: #f7f8f8;
 }
 .danger-button {
-    background: #a44a4a;
-    border-color: #a44a4a;
+    background: #c0392b;
+    border-color: #c0392b;
 }
 .danger-button:hover {
-    background: #873d3d;
-    border-color: #873d3d;
+    background: #a5281d;
+    border-color: #a5281d;
+}
+.primary-button.danger-button:hover:not(:disabled) {
+    box-shadow: 0 8px 18px rgba(192, 57, 43, 0.24);
 }
 @media (max-width: 700px) {
     .login-shell {
