@@ -90,6 +90,7 @@ export default function ResidentNotesFeed({
   createdNoteId = "",
   initialNoteId = "",
   initialEditingNoteId = "",
+  initialExportNoteId = "",
   canManageNotes = false,
 }: {
   notes: Note[];
@@ -97,6 +98,7 @@ export default function ResidentNotesFeed({
   createdNoteId?: string;
   initialNoteId?: string;
   initialEditingNoteId?: string;
+  initialExportNoteId?: string;
   canManageNotes?: boolean;
 }) {
   const [residentFilter, setResidentFilter] = useState("all");
@@ -104,13 +106,18 @@ export default function ResidentNotesFeed({
   const [shiftFilter, setShiftFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [exportOpen, setExportOpen] = useState(false);
-  const [exportNoteId, setExportNoteId] = useState("");
-  const [exportResidentId, setExportResidentId] = useState("");
+  const initialExportNote = notes.find(
+    (note) => note.id === initialExportNoteId,
+  );
+  const [exportOpen, setExportOpen] = useState(Boolean(initialExportNote));
+  const [exportNoteId, setExportNoteId] = useState(initialExportNoteId);
+  const [exportResidentId, setExportResidentId] = useState(
+    initialExportNote?.resident_id ?? "",
+  );
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
   const [selectedExportNoteIds, setSelectedExportNoteIds] = useState<string[]>(
-    [],
+    initialExportNote ? [initialExportNote.id] : [],
   );
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -756,11 +763,9 @@ export default function ResidentNotesFeed({
                   </button>
                   <a
                     className="primary-button"
-                    href={`/api/exports/resident-notes/${selectedNote.id}?view=1`}
-                    target="_blank"
-                    rel="noreferrer"
+                    href={`/resident-notes?exportNoteId=${encodeURIComponent(selectedNote.id)}`}
                   >
-                    Print note
+                    Print / export notes
                   </a>
                 </div>
               </div>

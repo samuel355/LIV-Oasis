@@ -1479,8 +1479,8 @@ function NotesTimeline({
                         href: `/resident-notes?noteId=${encodeURIComponent(entry.id)}`,
                       },
                       {
-                        label: "Print note",
-                        href: `/api/exports/resident-notes/${entry.id}?view=1`,
+                        label: "Print / export notes",
+                        href: `/resident-notes?exportNoteId=${encodeURIComponent(entry.id)}`,
                       },
                       ...(canManageNotes
                         ? [
