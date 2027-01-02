@@ -32,6 +32,33 @@ type ResidentInput = {
   schoolGrade?: string;
 };
 
+function todayInToronto() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function isValidDateOnly(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function validateDateOfBirth(value?: string) {
+  if (!value) return null;
+  if (!isValidDateOnly(value)) return "Date of birth must be a valid date";
+  if (value > todayInToronto()) return "Date of birth cannot be in the future";
+  return null;
+}
+
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session)
@@ -112,6 +139,9 @@ export async function PATCH(request: Request) {
       { error: "Phone number must contain 10 to 15 digits and no letters" },
       { status: 400 },
     );
+  const dateOfBirthError = validateDateOfBirth(body.dateOfBirth);
+  if (dateOfBirthError)
+    return NextResponse.json({ error: dateOfBirthError }, { status: 400 });
   try {
     const result = await getPool().query(
       `UPDATE residents SET resident_number = $1, full_name = $2, date_of_birth = NULLIF($3, '')::date,
@@ -305,6 +335,9 @@ export async function POST(request: Request) {
       { error: "Phone number must contain 10 to 15 digits and no letters" },
       { status: 400 },
     );
+  const dateOfBirthError = validateDateOfBirth(body.dateOfBirth);
+  if (dateOfBirthError)
+    return NextResponse.json({ error: dateOfBirthError }, { status: 400 });
 
   try {
     const numberResult = await getPool().query<{ next_number: number }>(

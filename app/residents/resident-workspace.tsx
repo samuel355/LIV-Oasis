@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
+import DatePicker from "@/app/components/date-picker";
 import FileUpload from "@/app/components/file-upload";
 import RichTextEditor from "@/app/components/rich-text-editor";
 import SearchableSelect from "@/app/components/searchable-select";
@@ -232,6 +233,11 @@ export default function ResidentWorkspace({
     setSaving(true);
     const form = new FormData(event.currentTarget);
     const values = Object.fromEntries(form.entries());
+    if (String(values.dateOfBirth ?? "") > new Date().toISOString().slice(0, 10)) {
+      setError("Date of birth cannot be in the future");
+      setSaving(false);
+      return;
+    }
     values.gender =
       values.gender === "other" ? String(values.genderOther ?? "").trim() : values.gender;
     values.emergencyContact = combineEmergencyContact(
@@ -431,7 +437,10 @@ export default function ResidentWorkspace({
                     </label>
                     <label>
                       Date of birth
-                      <input name="dateOfBirth" type="date" />
+                      <DatePicker
+                        name="dateOfBirth"
+                        ariaLabel="Choose date of birth"
+                      />
                     </label>
                     <GenderField />
                     <label>
@@ -998,12 +1007,12 @@ export default function ResidentWorkspace({
                         </label>
                         <label>
                           Date of birth
-                          <input
+                          <DatePicker
                             name="dateOfBirth"
-                            type="date"
                             defaultValue={
                               selectedResident.date_of_birth?.slice(0, 10) ?? ""
                             }
+                            ariaLabel="Choose date of birth"
                           />
                         </label>
                         <GenderField
