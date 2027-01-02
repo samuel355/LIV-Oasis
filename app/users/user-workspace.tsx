@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import PasswordInput from "@/app/components/password-input";
 import ClientDate from "@/app/components/client-date";
 import TableActionMenu from "@/app/components/table-action-menu";
+import ConfirmDialog from "@/app/components/confirm-dialog";
 
 type User = {
   id: string;
@@ -44,6 +45,8 @@ export default function UserWorkspace({
   const [resetError, setResetError] = useState("");
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [actionError, setActionError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [deletingUser, setDeletingUser] = useState(false);
   const canManageStaff = ["super_admin", "administrator"].includes(managerRole);
 
   async function saveUser(event: FormEvent<HTMLFormElement>) {
@@ -90,16 +93,21 @@ export default function UserWorkspace({
   }
 
   async function deleteUser(user: User) {
-    if (!window.confirm(`Delete ${user.first_name} ${user.last_name}?`)) return;
     setActionError("");
+    setDeletingUser(true);
     const response = await fetch("/api/users", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ userId: user.id }),
     });
     const result = (await response.json()) as { error?: string };
-    if (!response.ok) setActionError(result.error ?? "Unable to delete staff account");
-    else router.refresh();
+    if (!response.ok) {
+      setActionError(result.error ?? "Unable to delete staff account");
+    } else {
+      setDeleteTarget(null);
+      router.refresh();
+    }
+    setDeletingUser(false);
   }
 
   async function changeBanStatus(user: User) {
@@ -442,7 +450,7 @@ export default function UserWorkspace({
                               ? [
                                   {
                                     label: "Delete staff member",
-                                    onSelect: () => void deleteUser(user),
+                                    onSelect: () => setDeleteTarget(user),
                                     danger: true,
                                   },
                                 ]
@@ -459,6 +467,22 @@ export default function UserWorkspace({
           </section>
         </div>
       </section>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete staff account?"
+        message={
+          deleteTarget
+            ? `${deleteTarget.full_name}'s account will be deactivated and removed from active staff management.`
+            : ""
+        }
+        warning="This permanently removes the account from active access, anonymizes its profile, and prevents future sign-in. Historical records are retained for accountability."
+        confirmLabel="Delete staff account"
+        onCancel={() => {
+          if (!deletingUser) setDeleteTarget(null);
+        }}
+        onConfirm={() => (deleteTarget ? deleteUser(deleteTarget) : undefined)}
+        busy={deletingUser}
+      />
     </main>
   );
 }
