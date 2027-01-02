@@ -1426,13 +1426,19 @@ function NotesTimeline({ entries }: { entries: Resident["notes_entries"] }) {
                 <span>● {entry.status}</span>
                 <span>Resident care</span>
                 <div className="note-card-actions no-print">
-                  <a
-                    href={`/api/exports/resident-notes/${entry.id}?view=1`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Print note
-                  </a>
+                  <TableActionMenu
+                    compact
+                    actions={[
+                      {
+                        label: "View note",
+                        href: `/resident-notes?noteId=${encodeURIComponent(entry.id)}`,
+                      },
+                      {
+                        label: "Print note",
+                        href: `/api/exports/resident-notes/${entry.id}?view=1`,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
