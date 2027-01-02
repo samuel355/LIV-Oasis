@@ -1044,9 +1044,8 @@ export default function ResidentWorkspace({
                           <input
                             name="residentNumber"
                             defaultValue={selectedResident.resident_number}
-                            pattern="RES[0-9]{4}"
-                            title="Use the format RES####, such as RES9834"
-                            required
+                            readOnly
+                            aria-readonly="true"
                           />
                         </label>
                         <label>

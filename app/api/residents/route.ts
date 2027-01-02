@@ -122,16 +122,25 @@ export async function PATCH(request: Request) {
       { status: 403 },
     );
   }
-  const residentNumber = body.residentNumber?.trim();
   const fullName = body.fullName?.trim();
-  if (!residentNumber || !fullName)
+  if (!fullName)
     return NextResponse.json(
-      { error: "Resident number and full name are required" },
+      { error: "Full name is required" },
       { status: 400 },
     );
-  if (!/^RES[0-9]{4}$/.test(residentNumber))
+  const residentResult = await getPool().query<{ resident_number: string }>(
+    "SELECT resident_number FROM residents WHERE id = $1",
+    [body.id],
+  );
+  const resident = residentResult.rows[0];
+  if (!resident)
+    return NextResponse.json({ error: "Resident not found" }, { status: 404 });
+  if (
+    body.residentNumber !== undefined &&
+    body.residentNumber.trim() !== resident.resident_number
+  )
     return NextResponse.json(
-      { error: "Resident number must use the format RES####, such as RES9834" },
+      { error: "Resident number cannot be changed" },
       { status: 400 },
     );
   if (!isValidPhoneNumber(body.phone))
@@ -146,20 +155,19 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: dateError }, { status: 400 });
   try {
     const result = await getPool().query(
-      `UPDATE residents SET resident_number = $1, full_name = $2, date_of_birth = NULLIF($3, '')::date,
-       gender = NULLIF($4, ''), admission_date = NULLIF($5, '')::date, address = NULLIF($6, ''),
-       phone = NULLIF($7, ''), emergency_contact = NULLIF($8, ''), allergies = NULLIF($9, ''),
-       dietary_requirements = NULLIF($10, ''), mobility_requirements = NULLIF($11, ''),
-       communication_preferences = NULLIF($12, ''), support_needs = NULLIF($13, ''),
-       additional_notes = NULLIF($14, ''), pronouns = NULLIF($15, ''),
-       car_seat_type = NULLIF($16, ''), medications_summary = NULLIF($17, ''),
-       pharmacy_name = NULLIF($18, ''), pharmacy_contact = NULLIF($19, ''),
-       meal_plan = NULLIF($20, ''), sleeping_habits = NULLIF($21, ''),
-       toileting_support = NULLIF($22, ''), school_name = NULLIF($23, ''),
-       school_grade = NULLIF($24, ''), updated_by = $25, updated_at = now()
-       WHERE id = $26 RETURNING id`,
+      `UPDATE residents SET full_name = $1, date_of_birth = NULLIF($2, '')::date,
+       gender = NULLIF($3, ''), admission_date = NULLIF($4, '')::date, address = NULLIF($5, ''),
+       phone = NULLIF($6, ''), emergency_contact = NULLIF($7, ''), allergies = NULLIF($8, ''),
+       dietary_requirements = NULLIF($9, ''), mobility_requirements = NULLIF($10, ''),
+       communication_preferences = NULLIF($11, ''), support_needs = NULLIF($12, ''),
+       additional_notes = NULLIF($13, ''), pronouns = NULLIF($14, ''),
+       car_seat_type = NULLIF($15, ''), medications_summary = NULLIF($16, ''),
+       pharmacy_name = NULLIF($17, ''), pharmacy_contact = NULLIF($18, ''),
+       meal_plan = NULLIF($19, ''), sleeping_habits = NULLIF($20, ''),
+       toileting_support = NULLIF($21, ''), school_name = NULLIF($22, ''),
+       school_grade = NULLIF($23, ''), updated_by = $24, updated_at = now()
+       WHERE id = $25 RETURNING id`,
       [
-        residentNumber,
         fullName,
         body.dateOfBirth ?? "",
         body.gender ?? "",
@@ -195,7 +203,7 @@ export async function PATCH(request: Request) {
     await getPool().query(
       `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata)
        VALUES ($1, 'updated', 'resident', $2, $3::jsonb)`,
-      [session.id, body.id, JSON.stringify({ residentNumber, fullName })],
+      [session.id, body.id, JSON.stringify({ fullName })],
     );
     return NextResponse.json({ id: body.id });
   } catch (error) {

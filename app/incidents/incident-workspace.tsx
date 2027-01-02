@@ -83,6 +83,7 @@ export default function IncidentWorkspace({
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [previewIncident, setPreviewIncident] = useState<Incident | null>(null);
   const [openActionsId, setOpenActionsId] = useState("");
   const [actionMenuPosition, setActionMenuPosition] = useState<{
     top: number;
@@ -243,6 +244,55 @@ export default function IncidentWorkspace({
                   }}
                   onSubmit={submit}
                 />
+              </section>
+            </div>
+          )}
+          {previewIncident && (
+            <div
+              className="document-preview-overlay"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  setPreviewIncident(null);
+                }
+              }}
+            >
+              <section
+                className="document-preview-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="incident-preview-title"
+              >
+                <div className="document-preview-header">
+                  <div>
+                    <span className="eyebrow">Incident report</span>
+                    <h3 id="incident-preview-title">
+                      {previewIncident.incident_reference}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-close"
+                    aria-label="Close incident preview"
+                    onClick={() => setPreviewIncident(null)}
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="document-preview-content">
+                  <iframe
+                    title={`Incident report ${previewIncident.incident_reference}`}
+                    src={`/api/exports/incidents/${previewIncident.id}?view=1`}
+                  />
+                </div>
+                <div className="document-preview-footer">
+                  <a
+                    className="secondary-button"
+                    href={`/api/exports/incidents/${previewIncident.id}`}
+                  >
+                    Download PDF
+                  </a>
+                </div>
               </section>
             </div>
           )}
@@ -409,12 +459,12 @@ export default function IncidentWorkspace({
                                       <>
                                         <a
                                           role="menuitem"
-                                          href={`/api/exports/incidents/${incident.id}?view=1`}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          onClick={() => {
+                                          href="#incident-preview"
+                                          onClick={(event) => {
+                                            event.preventDefault();
                                             setOpenActionsId("");
                                             setActionMenuPosition(null);
+                                            setPreviewIncident(incident);
                                           }}
                                         >
                                           <ActionIcon type="view" />
@@ -512,6 +562,9 @@ function IncidentForm({
   )
     ? (incident?.incident_types as unknown as string[])
     : [];
+  const [otherSelected, setOtherSelected] = useState(
+    selectedIncidentTypes.includes("other"),
+  );
   const selectedContactedParties = Array.isArray(
     incident?.contacted_parties as unknown,
   )
@@ -585,7 +638,9 @@ function IncidentForm({
           Agency / program
           <input
             name="agencyProgram"
-            defaultValue={incident?.agency_program || "LIV Oasis"}
+            defaultValue="LIV Oasis"
+            readOnly
+            aria-readonly="true"
           />
         </label>
         <label>
@@ -616,22 +671,22 @@ function IncidentForm({
                   name="incidentTypes"
                   value={value}
                   defaultChecked={
-                    selectedIncidentTypes.includes(value) ||
-                    (!selectedIncidentTypes.length &&
-                      value === incident?.category)
+                    selectedIncidentTypes.includes(value)
                   }
                   onChange={(event) => {
-                    if (value === "other")
+                    if (value === "other") {
+                      setOtherSelected(event.currentTarget.checked);
                       setOtherIncidentType(
                         event.currentTarget.checked ? otherIncidentType : "",
                       );
+                    }
                   }}
                 />
                 {label}
               </label>
             ))}
           </div>
-          {(otherIncidentType || selectedIncidentTypes.includes("other")) && (
+          {otherSelected && (
             <label className="incident-other-field">
               Other incident type
               <input
