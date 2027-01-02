@@ -91,6 +91,7 @@ export default function ResidentNotesFeed({
   initialNoteId = "",
   initialEditingNoteId = "",
   initialExportNoteId = "",
+  initialExportResidentId = "",
   canManageNotes = false,
 }: {
   notes: Note[];
@@ -99,6 +100,7 @@ export default function ResidentNotesFeed({
   initialNoteId?: string;
   initialEditingNoteId?: string;
   initialExportNoteId?: string;
+  initialExportResidentId?: string;
   canManageNotes?: boolean;
 }) {
   const [residentFilter, setResidentFilter] = useState("all");
@@ -109,15 +111,24 @@ export default function ResidentNotesFeed({
   const initialExportNote = notes.find(
     (note) => note.id === initialExportNoteId,
   );
-  const [exportOpen, setExportOpen] = useState(Boolean(initialExportNote));
+  const initialExportNotes = notes.filter(
+    (note) =>
+      note.resident_id ===
+      (initialExportNote?.resident_id ?? initialExportResidentId),
+  );
+  const [exportOpen, setExportOpen] = useState(
+    Boolean(initialExportNote || initialExportNotes.length),
+  );
   const [exportNoteId, setExportNoteId] = useState(initialExportNoteId);
   const [exportResidentId, setExportResidentId] = useState(
-    initialExportNote?.resident_id ?? "",
+    initialExportNote?.resident_id ?? initialExportResidentId,
   );
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
   const [selectedExportNoteIds, setSelectedExportNoteIds] = useState<string[]>(
-    initialExportNote ? [initialExportNote.id] : [],
+    initialExportNote
+      ? [initialExportNote.id]
+      : initialExportNotes.map((note) => note.id),
   );
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState(false);

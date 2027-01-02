@@ -28,6 +28,7 @@ export default async function ResidentNotesPage({
     noteId?: string;
     editNoteId?: string;
     exportNoteId?: string;
+    exportResidentId?: string;
   };
 }) {
   const session = await getSession();
@@ -42,6 +43,7 @@ export default async function ResidentNotesPage({
         initialNoteId={searchParams.noteId}
         initialEditingNoteId={searchParams.editNoteId}
         initialExportNoteId={searchParams.exportNoteId}
+        initialExportResidentId={searchParams.exportResidentId}
         canManageNotes={permissions.includes("care_logs.manage")}
       />
     );
@@ -144,6 +146,7 @@ export default async function ResidentNotesPage({
       initialNoteId={searchParams.noteId}
       initialEditingNoteId={searchParams.editNoteId}
       initialExportNoteId={searchParams.exportNoteId}
+      initialExportResidentId={searchParams.exportResidentId}
       canManageNotes={permissions.includes("care_logs.manage")}
     />
   );

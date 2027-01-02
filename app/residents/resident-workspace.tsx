@@ -977,12 +977,10 @@ export default function ResidentWorkspace({
                         )}
                         {canPrintNotes && selectedResident.notes_entries.length > 0 && (
                           <a
-                            className="subtle-button"
-                            href={`/api/exports/resident-notes/all?format=pdf&residentId=${encodeURIComponent(selectedResident.id)}&view=1`}
-                            target="_blank"
-                            rel="noreferrer"
+                            className="primary-button"
+                            href={`/resident-notes?exportResidentId=${encodeURIComponent(selectedResident.id)}`}
                           >
-                            Print all notes
+                            Print / export notes
                           </a>
                         )}
                       </div>
