@@ -89,7 +89,7 @@ export async function POST(request: Request) {
         behavioural_observations, support_provided, support_outcome, additional_notes
       ) VALUES ($1, $2, $3, COALESCE(NULLIF($4, '')::date, current_date),
         COALESCE(NULLIF($5, '')::time, localtime), $6, $7, $8, $9, $10, $11,
-        $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+        $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
       RETURNING id`,
       [
         body.residentId,
