@@ -89,12 +89,14 @@ export default function ResidentNotesFeed({
   residents: profileResidents = [],
   createdNoteId = "",
   initialNoteId = "",
+  initialEditingNoteId = "",
   canManageNotes = false,
 }: {
   notes: Note[];
   residents?: ResidentSummary[];
   createdNoteId?: string;
   initialNoteId?: string;
+  initialEditingNoteId?: string;
   canManageNotes?: boolean;
 }) {
   const [residentFilter, setResidentFilter] = useState("all");
@@ -115,7 +117,7 @@ export default function ResidentNotesFeed({
   const [exportNotice, setExportNotice] = useState("");
   const [selectedResidentId, setSelectedResidentId] = useState("");
   const [selectedNoteId, setSelectedNoteId] = useState(initialNoteId);
-  const [editingNoteId, setEditingNoteId] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState(initialEditingNoteId);
   const [actionError, setActionError] = useState("");
   const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState("");
   const createdNote = notes.find((note) => note.id === createdNoteId);

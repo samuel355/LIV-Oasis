@@ -23,7 +23,11 @@ type ResidentSummary = {
 export default async function ResidentNotesPage({
   searchParams,
 }: {
-  searchParams: { createdNoteId?: string; noteId?: string };
+  searchParams: {
+    createdNoteId?: string;
+    noteId?: string;
+    editNoteId?: string;
+  };
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -35,6 +39,7 @@ export default async function ResidentNotesPage({
         notes={[]}
         createdNoteId={searchParams.createdNoteId}
         initialNoteId={searchParams.noteId}
+        initialEditingNoteId={searchParams.editNoteId}
         canManageNotes={permissions.includes("care_logs.manage")}
       />
     );
@@ -135,6 +140,7 @@ export default async function ResidentNotesPage({
       }))}
       createdNoteId={searchParams.createdNoteId}
       initialNoteId={searchParams.noteId}
+      initialEditingNoteId={searchParams.editNoteId}
       canManageNotes={permissions.includes("care_logs.manage")}
     />
   );

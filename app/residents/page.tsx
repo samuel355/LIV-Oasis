@@ -27,6 +27,7 @@ export default async function ResidentsPage({
         canDelete={false}
         canAssign={false}
         canManageMedications={false}
+        canManageNotes={false}
         initialMedications={[]}
         initialAdministrations={[]}
         canPrintNotes={[
@@ -180,6 +181,7 @@ export default async function ResidentsPage({
       ].includes(session.role)}
       canAssign={permissions.includes("assignments.manage")}
       canManageMedications={permissions.includes("medications.manage")}
+      canManageNotes={permissions.includes("care_logs.manage")}
       canPrintNotes={[
         "super_admin",
         "administrator",

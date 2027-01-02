@@ -111,6 +111,7 @@ export default function ResidentWorkspace({
   canDelete,
   canAssign,
   canManageMedications,
+  canManageNotes,
   initialMedications,
   initialAdministrations,
   canPrintNotes,
@@ -122,6 +123,7 @@ export default function ResidentWorkspace({
   canDelete: boolean;
   canAssign: boolean;
   canManageMedications: boolean;
+  canManageNotes: boolean;
   initialMedications: Medication[];
   initialAdministrations: Administration[];
   canPrintNotes: boolean;
@@ -149,6 +151,8 @@ export default function ResidentWorkspace({
   const [createdNoteId, setCreatedNoteId] = useState("");
   const [deleteResident, setDeleteResident] = useState<Resident | null>(null);
   const [deletingResident, setDeletingResident] = useState(false);
+  const [deleteNoteId, setDeleteNoteId] = useState("");
+  const [deletingNote, setDeletingNote] = useState(false);
 
   useEffect(() => {
     function openResidentFromHash() {
@@ -302,7 +306,25 @@ export default function ResidentWorkspace({
       if (selectedResidentId === deleteResident.id) setSelectedResidentId("");
       router.refresh();
     }
+
     setDeletingResident(false);
+  }
+
+  async function removeNote() {
+    if (!deleteNoteId) return;
+    setDeletingNote(true);
+    const response = await fetch(
+      `/api/care-logs?id=${encodeURIComponent(deleteNoteId)}`,
+      { method: "DELETE" },
+    );
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      setError(result.error ?? "Unable to delete resident note");
+    } else {
+      setDeleteNoteId("");
+      router.refresh();
+    }
+    setDeletingNote(false);
   }
 
   async function assignStaff(event: FormEvent<HTMLFormElement>) {
@@ -965,7 +987,11 @@ export default function ResidentWorkspace({
                         )}
                       </div>
                     </div>
-                    <NotesTimeline entries={selectedResident.notes_entries} />
+                    <NotesTimeline
+                      entries={selectedResident.notes_entries}
+                      canManageNotes={canManageNotes}
+                      onDeleteNote={setDeleteNoteId}
+                    />
                   </div>
                 ) : residentTab === "documents" ? (
                   <div className="resident-modal-body resident-documents-body">
@@ -1318,6 +1344,17 @@ export default function ResidentWorkspace({
         onConfirm={removeResident}
         busy={deletingResident}
       />
+      <ConfirmDialog
+        open={Boolean(deleteNoteId)}
+        title="Delete resident note?"
+        message="This resident note will be permanently removed."
+        warning="This action cannot be undone."
+        onCancel={() => {
+          if (!deletingNote) setDeleteNoteId("");
+        }}
+        onConfirm={removeNote}
+        busy={deletingNote}
+      />
     </main>
   );
 }
@@ -1377,7 +1414,15 @@ function GenderField({ value = "" }: { value?: string | null }) {
   );
 }
 
-function NotesTimeline({ entries }: { entries: Resident["notes_entries"] }) {
+function NotesTimeline({
+  entries,
+  canManageNotes,
+  onDeleteNote,
+}: {
+  entries: Resident["notes_entries"];
+  canManageNotes: boolean;
+  onDeleteNote: (id: string) => void;
+}) {
   if (!entries.length)
     return (
       <div className="notes-empty">
@@ -1437,6 +1482,19 @@ function NotesTimeline({ entries }: { entries: Resident["notes_entries"] }) {
                         label: "Print note",
                         href: `/api/exports/resident-notes/${entry.id}?view=1`,
                       },
+                      ...(canManageNotes
+                        ? [
+                            {
+                              label: "Edit note",
+                              href: `/resident-notes?noteId=${encodeURIComponent(entry.id)}&editNoteId=${encodeURIComponent(entry.id)}`,
+                            },
+                            {
+                              label: "Delete note",
+                              danger: true,
+                              onSelect: () => onDeleteNote(entry.id),
+                            },
+                          ]
+                        : []),
                     ]}
                   />
                 </div>
