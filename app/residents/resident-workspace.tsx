@@ -9,6 +9,7 @@ import RichTextEditor from "@/app/components/rich-text-editor";
 import SearchableSelect from "@/app/components/searchable-select";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import TableActionMenu from "@/app/components/table-action-menu";
+import ActionToast from "@/app/components/action-toast";
 import MedicationWorkspace, {
   Administration,
   Medication,
@@ -131,6 +132,7 @@ export default function ResidentWorkspace({
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedResidentId, setSelectedResidentId] = useState("");
   const [residentTab, setResidentTab] = useState<
@@ -241,6 +243,7 @@ export default function ResidentWorkspace({
   async function createResident(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNotice("");
     setSaving(true);
     const form = new FormData(event.currentTarget);
     const values = Object.fromEntries(form.entries());
@@ -274,6 +277,7 @@ export default function ResidentWorkspace({
     }
 
     setShowForm(false);
+    setNotice("Resident added successfully.");
     setSaving(false);
     router.refresh();
   }
@@ -391,6 +395,7 @@ export default function ResidentWorkspace({
           </a>
         </header>
         <div className="page-body">
+          {notice && <ActionToast message={notice} tone="success" />}
           <div className="heading-row">
             <div>
               <span className="eyebrow">Care records</span>
