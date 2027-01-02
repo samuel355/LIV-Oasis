@@ -37,8 +37,8 @@ export async function GET(
   const incident = result.rows[0];
   if (!incident)
     return NextResponse.json({ error: "Incident not found" }, { status: 404 });
-  const work = await mkdtemp(path.join(tmpdir(), "liv-incident-"));
-  const output = path.join(work, "liv-oasis-incident.pdf");
+  const work = await mkdtemp(path.join(tmpdir(), "ocs-incident-"));
+  const output = path.join(work, "ocs-incident.pdf");
   const payloadPath = path.join(work, "payload.json");
   try {
     await writeFile(
@@ -50,7 +50,7 @@ export async function GET(
         birthdate: incident.resident_birthdate
           ? formatDate(incident.resident_birthdate)
           : "",
-        agencyProgram: incident.agency_program || "LIV Oasis",
+        agencyProgram: incident.agency_program || "Oasis Care Services",
         positionTitle: incident.position_title || "",
         witnesses: incident.witnesses || "",
         staff: incident.staff_name,
@@ -89,7 +89,7 @@ export async function GET(
       new URL(request.url).searchParams.get("view") === "1"
         ? "inline"
         : "attachment";
-    const filename = `LIV-Oasis-Incident-${String(incident.incident_reference || "Report").replace(/[^a-zA-Z0-9_-]+/g, "-")}.pdf`;
+    const filename = `Oasis-Care-Services-Incident-${String(incident.incident_reference || "Report").replace(/[^a-zA-Z0-9_-]+/g, "-")}.pdf`;
     return new NextResponse(file, {
       headers: {
         "Content-Type": "application/pdf",

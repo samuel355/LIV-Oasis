@@ -17,7 +17,7 @@ template = sys.argv[1]
 output = sys.argv[2]
 payload = json.load(open(sys.argv[3], encoding="utf-8"))
 reader = PdfReader(template)
-writer = PdfWriter(clone_from=template)
+writer = PdfWriter()
 page_width = float(reader.pages[0].mediabox.width)
 page_height = float(reader.pages[0].mediabox.height)
 
@@ -131,7 +131,7 @@ resident = payload.get("resident", "Not specified")
 resident_number = payload.get("residentNumber", "")
 birthdate = payload.get("birthdate", "")
 staff = payload.get("staff", "Not specified")
-agency_program = payload.get("agencyProgram", "LIV Oasis")
+agency_program = payload.get("agencyProgram", "Oasis Care Services")
 position_title = payload.get("positionTitle", "")
 witnesses = payload.get("witnesses", "")
 category = str(payload.get("category", "other")).replace("_", " ").title()
@@ -179,8 +179,8 @@ def draw_first_page(c):
     text(c, 445, 990, "Do Not Release", 7, True)
     text(c, 445, 979, "May contain 3rd party information", 6.3, color=muted)
     text(c, 225, 950, "Incident Report", 15, True)
-    text(c, 42, 918, "[LIV CIR Level]", 7, True)
-    text(c, 445, 950, f"File # {payload.get('incidentReference', '')}", 7, True)
+    text(c, 42, 918, "[OCS CIR Level]", 7, True)
+    text(c, 445, 950, f"OCS File # {payload.get('incidentReference', '')}", 7, True)
     c.line(42, 940, 570, 940)
     c.rect(42, 690, 528, 220, fill=0, stroke=1)
     for y in [860, 810, 760, 720]:
@@ -194,56 +194,57 @@ def draw_first_page(c):
     c.rect(42, 450, 528, 210, fill=0, stroke=1)
     c.rect(42, 42, 528, 408, fill=0, stroke=1)
 
-    text(c, 58, 885, "Resident name", 7, True, muted)
+    text(c, 58, 885, "Child's Name", 7, True, muted)
     text(c, 58, 868, resident, 9)
-    text(c, 405, 885, "Resident I.D. number", 7, True, muted)
+    text(c, 405, 885, "Child's I.D. Number", 7, True, muted)
     text(c, 405, 868, resident_number, 8)
-    text(c, 58, 842, "Agency / Program / Foster Parents", 7, True, muted)
+    text(c, 58, 842, "Agency/Program/Foster Parents", 7, True, muted)
     text(c, 58, 818, agency_program, 8)
-    text(c, 405, 842, "Birthdate", 7, True, muted)
+    text(c, 405, 842, "Birthdate (yyyy/mm/dd)", 7, True, muted)
     text(c, 405, 818, birthdate, 8)
-    text(c, 58, 797, "Name of person completing report", 7, True, muted)
+    text(c, 58, 797, "Name of Person Completing Report", 7, True, muted)
     text(c, 58, 768, staff, 8)
-    text(c, 405, 797, "Position / title", 7, True, muted)
+    text(c, 405, 797, "Position/Title", 7, True, muted)
     text(c, 430, 768, position_title or "Staff", 8)
-    text(c, 58, 750, "Date of incident", 7, True, muted)
+    text(c, 58, 750, "Date of Incident (yyyy/mm/dd)", 7, True, muted)
     text(c, 58, 728, date, 7.5)
-    text(c, 255, 750, "Time of incident", 7, True, muted)
+    text(c, 255, 750, "Time of Incident", 7, True, muted)
     text(c, 265, 728, time, 8)
-    text(c, 390, 750, "Location", 7, True, muted)
+    text(c, 390, 750, "Location of Incident", 7, True, muted)
     text(c, 420, 728, location, 7.5)
-    text(c, 58, 710, "Who was involved / Witness(es)", 7, True, muted)
+    text(c, 58, 710, "Who was involved/Witness(es)", 7, True, muted)
     paragraph(c, 58, 700, 490, 22, witnesses or staff, small_style)
 
-    text(c, 215, 635, "Type of Incident (check off as many as apply)", 9, True)
+    text(c, 215, 635, "Type of Incident", 9, True)
+    text(c, 335, 635, "(check off as many as apply)", 7, False)
     columns = [
         [
-            ("threat_self_harm", "Threat of self harm"),
-            ("serious_health_change", "Serious change in health"),
-            ("injury", "Injury"),
-            ("charges_offences", "Charges / offences"),
+            ("threat_self_harm", "Threat of Self Harm"),
+            ("serious_health_change", "Serious change in the child's health"),
+            ("injury", "Injury to the child"),
+            ("charges_offences", "Charges/Offences"),
             ("fire", "Fire"),
-            ("abuse_neglect", "Abuse / neglect"),
+            ("abuse_neglect", "Allegation of Abuse/Neglect"),
             ("isolation", "Isolation"),
             ("other", "Other"),
         ],
         [
-            ("suicide_attempt", "Suicide attempt"),
-            ("severe_acting_out", "Severe acting out"),
+            ("suicide_attempt", "Suicide Attempt"),
+            ("severe_acting_out", "Severe Acting Out"),
             ("confinement", "Confinement"),
             ("accident", "Accident"),
-            ("infectious_disease", "Infectious disease"),
-            ("medication_error", "Medication error"),
+            ("infectious_disease", "Infectious Disease"),
+            ("medication_error", "Error in administration of prescribed medication"),
             ("medication_refusal", "Refusal of medication"),
         ],
         [
-            ("physical_restraint", "Physical restraint"),
+            ("physical_restraint", "Use of Physical Restraint"),
             ("violence", "Violence"),
             ("destruction", "Destruction"),
-            ("drug_alcohol_abuse", "Drug / alcohol abuse"),
-            ("unplanned_discharge", "Unplanned discharge"),
-            ("adverse_medication_reaction", "Adverse reaction"),
-            ("absent_from_care", "Absent from care"),
+            ("drug_alcohol_abuse", "Drug/Alcohol Abuse"),
+            ("unplanned_discharge", "Unplanned Discharge"),
+            ("adverse_medication_reaction", "Adverse reaction to medication"),
+            ("absent_from_care", "Absent from Care"),
             ("death", "Death"),
         ],
     ]
@@ -296,9 +297,17 @@ def draw_second_page(c):
     c.setStrokeColor(black)
     c.rect(42, 700, 528, 210, fill=0, stroke=1)
     c.line(42, 855, 570, 855)
-    text(c, 220, 880, "People Contacted", 12, True)
-    text(c, 58, 835, "People notified:", 8, True)
-    paragraph(c, 145, 845, 390, 50, people_notified, small_style)
+    c.drawImage(
+        ImageReader(str(brand_logo)),
+        42,
+        925,
+        width=132,
+        height=49,
+        preserveAspectRatio=True,
+        mask="auto",
+    )
+    text(c, 190, 880, "People Contacted", 12, True)
+    text(c, 285, 880, "(check off as many as apply)", 7, False)
     columns = [
         [
             ("agency_director", "Agency Director"),
@@ -326,7 +335,7 @@ def draw_second_page(c):
     checkbox(c, 55, 706, "other" in selected_contacted_parties)
     text(c, 70, 707, "Other", 7)
     paragraph(c, 110, 719, 420, 22, people_notified, small_style)
-    c.rect(42, 500, 528, 150, fill=0, stroke=1)
+    c.rect(42, 430, 528, 220, fill=0, stroke=1)
     text(c, 250, 625, "Signatures", 12, True)
     text(c, 58, 575, f"{worker_name}", 8)
     text(c, 400, 575, worker_signature_date, 7.5)
@@ -360,6 +369,8 @@ def draw_second_page(c):
     text(c, 500, 498, "Date", 6.5, color=muted)
 
 
+writer.add_blank_page(width=page_width, height=page_height)
+writer.add_blank_page(width=page_width, height=page_height)
 overlay_page(0, draw_first_page)
 overlay_page(1, draw_second_page)
 with open(output, "wb") as stream:

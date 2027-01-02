@@ -39,7 +39,7 @@ type ExportNote = {
 
 function toPayload(note: ExportNote, loggedInUser: string) {
   const observations = [
-    ["Observations", note.additional_notes],
+    ["Additional notes", note.additional_notes],
     ["General presentation", note.general_presentation],
     ["Mood", note.mood],
     ["Physical wellbeing", note.physical_wellbeing],
@@ -141,9 +141,9 @@ export async function GET(
       { status: 404 },
     );
 
-  const work = await mkdtemp(path.join(tmpdir(), "liv-resident-notes-"));
-  const docxOutput = path.join(work, "liv-oasis-resident-notes.docx");
-  const pdfOutput = path.join(work, "liv-oasis-resident-notes.pdf");
+  const work = await mkdtemp(path.join(tmpdir(), "ocs-resident-notes-"));
+  const docxOutput = path.join(work, "ocs-resident-notes.docx");
+  const pdfOutput = path.join(work, "ocs-resident-notes.pdf");
   const payloadPath = path.join(work, "payload.json");
   try {
     await writeFile(
@@ -165,7 +165,7 @@ export async function GET(
         headers: {
           "Content-Type":
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "Content-Disposition": `attachment; filename="liv-oasis-resident-notes-${result.rows[0].resident_number}.docx"`,
+          "Content-Disposition": `attachment; filename="ocs-resident-notes-${result.rows[0].resident_number}.docx"`,
         },
       });
     }
@@ -183,7 +183,7 @@ export async function GET(
     return new NextResponse(file, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `${disposition}; filename="liv-oasis-resident-notes-${result.rows[0].resident_number}.pdf"`,
+        "Content-Disposition": `${disposition}; filename="ocs-resident-notes-${result.rows[0].resident_number}.pdf"`,
       },
     });
   } finally {

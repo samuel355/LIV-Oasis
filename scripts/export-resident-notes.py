@@ -126,6 +126,54 @@ def set_labeled_paragraph(paragraph, text):
     append_rich_runs(paragraph, f"    {text[separator + 1 :].strip()}", run_properties)
 
 
+def normalize_header(header_path):
+    tree = etree.parse(header_path)
+    header = tree.getroot()
+    paragraph = header.find(f"{W}p")
+    if paragraph is None:
+        return
+    drawing = paragraph.find(f".//{W}drawing")
+    if drawing is None:
+        return
+
+    extent = drawing.find(".//{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}extent")
+    if extent is not None:
+        extent.set("cx", "2700000")
+        extent.set("cy", "1015000")
+
+    drawing_run = drawing.getparent()
+    for child in list(paragraph):
+        if child.tag != f"{W}pPr":
+            paragraph.remove(child)
+    paragraph_properties = paragraph.find(f"{W}pPr")
+    if paragraph_properties is None:
+        paragraph_properties = etree.Element(f"{W}pPr")
+        paragraph.insert(0, paragraph_properties)
+    justification = paragraph_properties.find(f"{W}jc")
+    if justification is None:
+        justification = etree.SubElement(paragraph_properties, f"{W}jc")
+    justification.set(f"{W}val", "center")
+    paragraph.append(drawing_run)
+
+    for existing in list(header.findall(f"{W}p")):
+        if existing is not paragraph and paragraph_text(existing).strip() == "Contact Note":
+            header.remove(existing)
+
+    title = etree.Element(f"{W}p")
+    title_properties = etree.SubElement(title, f"{W}pPr")
+    etree.SubElement(title_properties, f"{W}pStyle", {f"{W}val": "Header"})
+    etree.SubElement(title_properties, f"{W}jc", {f"{W}val": "center"})
+    run = etree.SubElement(title, f"{W}r")
+    run_properties = etree.SubElement(run, f"{W}rPr")
+    etree.SubElement(run_properties, f"{W}b")
+    etree.SubElement(run_properties, f"{W}sz", {f"{W}val": "28"})
+    text_node = etree.SubElement(run, f"{W}t")
+    text_node.text = "Contact Note"
+    paragraph.addnext(title)
+
+    tree.write(header_path, xml_declaration=True, encoding="UTF-8", standalone="yes")
+
+
 def set_field(paragraphs, sample, value):
     for paragraph in paragraphs:
         if paragraph_text(paragraph).strip() == sample:
@@ -140,10 +188,11 @@ def remove_paragraph(paragraph):
 
 
 def render_note(template_path, note):
-    work = tempfile.mkdtemp(prefix="liv-note-template-")
+    work = tempfile.mkdtemp(prefix="ocs-note-template-")
     with zipfile.ZipFile(template_path) as source:
         source.extractall(work)
 
+    normalize_header(os.path.join(work, "word", "header1.xml"))
     document_path = os.path.join(work, "word", "document.xml")
     tree = etree.parse(document_path)
     root = tree.getroot()
@@ -155,7 +204,7 @@ def render_note(template_path, note):
     set_field(paragraphs, "BEAVER-DYSON", note.get("resident", "Not specified"))
     set_field(paragraphs, "232348-109378", note.get("residentNumber", "Not specified"))
     set_field(paragraphs, "Attendees.", staff)
-    set_field(paragraphs, "Claireview Rec Centre", "LIV Oasis")
+    set_field(paragraphs, "Claireview Rec Centre", "Oasis Care Services")
     set_field(
         paragraphs,
         "July 14, 2026 from 2:15PM to 6:16PM",
@@ -167,12 +216,19 @@ def render_note(template_path, note):
         if paragraph_text(paragraph).strip().startswith("Initials:"):
             set_paragraph_text(paragraph, f"Initials: {initials}")
             break
-    for paragraph in paragraphs:
-        if paragraph_text(paragraph).strip() == "Signature:":
-            next_paragraph = paragraph.getnext()
-            if next_paragraph is not None and next_paragraph.tag == f"{W}p":
-                set_paragraph_text(next_paragraph, "")
-            break
+    signature_index = next(
+        (
+            index
+            for index, paragraph in enumerate(paragraphs)
+            if paragraph_text(paragraph).strip() == "Signature:"
+        ),
+        None,
+    )
+    if signature_index is not None:
+        for paragraph in paragraphs[signature_index + 1 : signature_index + 3]:
+            for child in list(paragraph):
+                if child.tag != f"{W}pPr":
+                    paragraph.remove(child)
 
     paragraphs = root.xpath(".//w:p", namespaces=NS)
     headings = {paragraph_text(p).strip(): p for p in paragraphs}
