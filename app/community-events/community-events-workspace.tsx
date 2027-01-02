@@ -12,6 +12,7 @@ import ConfirmDialog from "@/app/components/confirm-dialog";
 import ClientDate from "@/app/components/client-date";
 import ActionToast from "@/app/components/action-toast";
 import TableActionMenu from "@/app/components/table-action-menu";
+import DatePicker from "@/app/components/date-picker";
 
 type EventRecord = Record<string, string | null> & { id: string };
 type ExistingImage = { id: string; image_url: string; deletable?: boolean };
@@ -394,14 +395,14 @@ export default function CommunityEventsWorkspace({
                 </label>
                 <label>
                   Event date
-                  <input
+                  <DatePicker
                     name="eventDate"
-                    type="date"
                     required
                     defaultValue={
                       editing.event_date?.slice(0, 10) ??
                       new Date().toISOString().slice(0, 10)
                     }
+                    ariaLabel="Choose event date"
                   />
                 </label>
                 <label>

@@ -5,7 +5,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 type DatePickerProps = {
   name: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   max?: string;
+  min?: string;
+  required?: boolean;
   ariaLabel?: string;
 };
 
@@ -19,7 +23,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
 });
 
-function localDate(value: string) {
+function localDate(value: string | undefined) {
+  if (!value) return null;
   const [year, month, day] = value.split("-").map(Number);
   if (!year || !month || !day) return null;
   return new Date(year, month - 1, day);
@@ -40,11 +45,19 @@ function todayIso() {
 export default function DatePicker({
   name,
   defaultValue = "",
-  max = todayIso(),
+  value: controlledValue,
+  onChange,
+  max,
+  min,
+  required = false,
   ariaLabel = "Choose date",
 }: DatePickerProps) {
-  const initialDate = localDate(defaultValue) ?? localDate(max) ?? new Date();
-  const [value, setValue] = useState(defaultValue);
+  const initialDate =
+    localDate(controlledValue ?? defaultValue) ??
+    localDate(max ?? min ?? todayIso()) ??
+    new Date();
+  const [internalValue, setInternalValue] = useState(defaultValue);
+  const value = controlledValue ?? internalValue;
   const [month, setMonth] = useState(
     new Date(initialDate.getFullYear(), initialDate.getMonth(), 1),
   );
@@ -52,8 +65,9 @@ export default function DatePicker({
   const [showYears, setShowYears] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const maxDate = localDate(max);
-  const currentYear = maxDate?.getFullYear() ?? new Date().getFullYear();
-  const firstYear = Math.min(1900, currentYear);
+  const minDate = localDate(min);
+  const currentYear = maxDate?.getFullYear() ?? new Date().getFullYear() + 10;
+  const firstYear = minDate?.getFullYear() ?? 1900;
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
@@ -78,7 +92,14 @@ export default function DatePicker({
   }, [month]);
 
   const selectedDate = localDate(value);
-  const monthIsCurrent = month.getFullYear() === currentYear && month.getMonth() === maxDate?.getMonth();
+  const monthIsMax =
+    !!maxDate &&
+    month.getFullYear() === maxDate.getFullYear() &&
+    month.getMonth() === maxDate.getMonth();
+  const monthIsMin =
+    !!minDate &&
+    month.getFullYear() === minDate.getFullYear() &&
+    month.getMonth() === minDate.getMonth();
   const years = Array.from(
     { length: currentYear - firstYear + 1 },
     (_, index) => currentYear - index,
@@ -86,8 +107,9 @@ export default function DatePicker({
 
   function chooseDate(date: Date) {
     const nextValue = isoDate(date);
-    if (nextValue > max) return;
-    setValue(nextValue);
+    if ((max && nextValue > max) || (min && nextValue < min)) return;
+    setInternalValue(nextValue);
+    onChange?.(nextValue);
     setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
     setOpen(false);
     setShowYears(false);
@@ -96,7 +118,10 @@ export default function DatePicker({
   function changeMonth(offset: number) {
     setMonth((current) => {
       const next = new Date(current.getFullYear(), current.getMonth() + offset, 1);
-      if (next > new Date(maxDate?.getFullYear() ?? currentYear, maxDate?.getMonth() ?? 11, 1)) {
+      if (maxDate && next > new Date(maxDate.getFullYear(), maxDate.getMonth(), 1)) {
+        return current;
+      }
+      if (minDate && next < new Date(minDate.getFullYear(), minDate.getMonth(), 1)) {
         return current;
       }
       return next;
@@ -105,7 +130,7 @@ export default function DatePicker({
 
   return (
     <div className="date-picker" ref={rootRef}>
-      <input type="hidden" name={name} value={value} />
+      <input type="hidden" name={name} value={value} required={required} />
       <button
         type="button"
         className="date-picker-trigger"
@@ -131,6 +156,7 @@ export default function DatePicker({
               type="button"
               className="date-picker-nav"
               aria-label="Previous month"
+              disabled={monthIsMin}
               onClick={() => changeMonth(-1)}
             >
               ‹
@@ -148,7 +174,7 @@ export default function DatePicker({
               type="button"
               className="date-picker-nav"
               aria-label="Next month"
-              disabled={monthIsCurrent}
+              disabled={monthIsMax}
               onClick={() => changeMonth(1)}
             >
               ›
@@ -181,7 +207,9 @@ export default function DatePicker({
                 {days.map((day) => {
                   const dayValue = isoDate(day);
                   const inMonth = day.getMonth() === month.getMonth();
-                  const disabled = dayValue > max;
+                  const disabled = Boolean(
+                    (max && dayValue > max) || (min && dayValue < min),
+                  );
                   const selected = dayValue === value;
                   return (
                     <button
@@ -201,7 +229,14 @@ export default function DatePicker({
             </>
           )}
           {value ? (
-            <button type="button" className="date-picker-clear" onClick={() => setValue("")}>
+            <button
+              type="button"
+              className="date-picker-clear"
+              onClick={() => {
+                setInternalValue("");
+                onChange?.("");
+              }}
+            >
               Clear date
             </button>
           ) : null}

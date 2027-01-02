@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
 import SearchableSelect from "@/app/components/searchable-select";
 import ConfirmDialog from "@/app/components/confirm-dialog";
+import DatePicker from "@/app/components/date-picker";
+import MonthPicker from "@/app/components/month-picker";
 
 type Report = Record<string, string | null>;
 
@@ -208,14 +210,14 @@ export default function ProgressReportsWorkspace({
                     )}
                     <label>
                       Report month
-                      <input
+                      <MonthPicker
                         name="reportingMonth"
-                        type="month"
                         required
                         defaultValue={
                           value("reporting_month")?.slice(0, 7) ??
                           new Date().toISOString().slice(0, 7)
                         }
+                        ariaLabel="Choose report month"
                       />
                     </label>
                     <label>
@@ -286,12 +288,12 @@ export default function ProgressReportsWorkspace({
                     </label>
                     <label>
                       Next review date
-                      <input
+                      <DatePicker
                         name="nextReviewDate"
-                        type="date"
                         defaultValue={
                           value("next_review_date")?.slice(0, 10) ?? ""
                         }
+                        ariaLabel="Choose next review date"
                       />
                     </label>
                   </div>

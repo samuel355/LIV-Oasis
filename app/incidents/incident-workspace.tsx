@@ -7,6 +7,7 @@ import SearchableSelect from "@/app/components/searchable-select";
 import ClientDate from "@/app/components/client-date";
 import RichTextEditor from "@/app/components/rich-text-editor";
 import ConfirmDialog from "@/app/components/confirm-dialog";
+import DatePicker from "@/app/components/date-picker";
 
 type Resident = { id: string; resident_number: string; full_name: string };
 type AuditEntry = { action: string; actor: string | null; created_at: string };
@@ -560,11 +561,11 @@ function IncidentForm({
         </label>
         <label>
           Date of incident
-          <input
+          <DatePicker
             name="occurredDate"
-            type="date"
             required
             defaultValue={occurredDate}
+            ariaLabel="Choose incident date"
           />
         </label>
         <label>
@@ -753,14 +754,14 @@ function IncidentForm({
         </label>
         <label>
           Worker signature date
-          <input
+          <DatePicker
             name="workerSignatureDate"
-            type="date"
             defaultValue={
               incident?.worker_signature_date
                 ? String(incident.worker_signature_date).slice(0, 10)
                 : ""
             }
+            ariaLabel="Choose worker signature date"
           />
         </label>
         <label>
@@ -781,14 +782,14 @@ function IncidentForm({
         </label>
         <label>
           Supervisor signature date
-          <input
+          <DatePicker
             name="supervisorSignatureDate"
-            type="date"
             defaultValue={
               incident?.supervisor_signature_date
                 ? String(incident.supervisor_signature_date).slice(0, 10)
                 : ""
             }
+            ariaLabel="Choose supervisor signature date"
           />
         </label>
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import SearchableSelect from "@/app/components/searchable-select";
+import DatePicker from "@/app/components/date-picker";
 
 export type Medication = {
   id: string;
@@ -1082,18 +1083,22 @@ export default function MedicationWorkspace({
                 </div>
                 <label>
                   Start date
-                  <input
+                  <DatePicker
                     name="startDate"
-                    type="date"
                     required
                     min={initialDate.slice(0, 10)}
                     value={formStartDate}
-                    onChange={(event) => setFormStartDate(event.target.value)}
+                    onChange={setFormStartDate}
+                    ariaLabel="Choose medication start date"
                   />
                 </label>
                 <label>
                   End date
-                  <input name="endDate" type="date" min={formStartDate} />
+                  <DatePicker
+                    name="endDate"
+                    min={formStartDate}
+                    ariaLabel="Choose medication end date"
+                  />
                 </label>
                 <label className="full-span">
                   Special instructions

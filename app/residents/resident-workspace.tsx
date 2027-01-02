@@ -445,7 +445,10 @@ export default function ResidentWorkspace({
                     <GenderField />
                     <label>
                       Admission date
-                      <input name="admissionDate" type="date" />
+                      <DatePicker
+                        name="admissionDate"
+                        ariaLabel="Choose admission date"
+                      />
                     </label>
                     <label>
                       Phone number
@@ -715,11 +718,11 @@ export default function ResidentWorkspace({
                     </label>
                     <label>
                       Date
-                      <input
+                      <DatePicker
                         name="entryDate"
-                        type="date"
                         defaultValue={canadaDateTime().date}
                         required
+                        ariaLabel="Choose note date"
                       />
                     </label>
                     <label>
@@ -1021,13 +1024,13 @@ export default function ResidentWorkspace({
                         />
                         <label>
                           Admission date
-                          <input
+                          <DatePicker
                             name="admissionDate"
-                            type="date"
                             defaultValue={
                               selectedResident.admission_date?.slice(0, 10) ??
                               ""
                             }
+                            ariaLabel="Choose admission date"
                           />
                         </label>
                         <label>

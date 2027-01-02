@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import DatePicker from "@/app/components/date-picker";
 
 export default function InstitutionsWorkspace({
   canCreate,
@@ -197,11 +198,17 @@ export default function InstitutionsWorkspace({
                 </label>
                 <label>
                   Subscription starts
-                  <input name="subscriptionStartsOn" type="date" />
+                  <DatePicker
+                    name="subscriptionStartsOn"
+                    ariaLabel="Choose subscription start date"
+                  />
                 </label>
                 <label>
                   Subscription ends
-                  <input name="subscriptionEndsOn" type="date" />
+                  <DatePicker
+                    name="subscriptionEndsOn"
+                    ariaLabel="Choose subscription end date"
+                  />
                 </label>
                 <div className="full-span institution-admin-heading">
                   <span className="eyebrow">

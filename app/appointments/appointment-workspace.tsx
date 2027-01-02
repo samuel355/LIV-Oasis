@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
 import SearchableSelect from "@/app/components/searchable-select";
+import DateTimePicker from "@/app/components/date-time-picker";
 
 export default function AppointmentWorkspace({
   residents,
@@ -137,10 +138,10 @@ export default function AppointmentWorkspace({
                     </label>
                     <label>
                       Date and time
-                      <input
+                      <DateTimePicker
                         name="appointmentAt"
-                        type="datetime-local"
                         required
+                        ariaLabel="Choose appointment date"
                       />
                     </label>
                     <label>

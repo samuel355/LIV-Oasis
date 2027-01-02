@@ -6,6 +6,7 @@ import TableActionMenu from "@/app/components/table-action-menu";
 import RichTextEditor from "@/app/components/rich-text-editor";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import FileUpload from "@/app/components/file-upload";
+import DatePicker from "@/app/components/date-picker";
 
 type Note = {
   id: string;
@@ -489,26 +490,26 @@ export default function ResidentNotesFeed({
                   </label>
                   <label>
                     From date
-                    <input
+                    <DatePicker
                       name="from"
-                      type="date"
                       value={exportFrom}
-                      onChange={(event) => {
-                        setExportFrom(event.target.value);
+                      onChange={(value) => {
+                        setExportFrom(value);
                         setSelectedExportNoteIds([]);
                       }}
+                      ariaLabel="Choose export start date"
                     />
                   </label>
                   <label>
                     To date
-                    <input
+                    <DatePicker
                       name="to"
-                      type="date"
                       value={exportTo}
-                      onChange={(event) => {
-                        setExportTo(event.target.value);
+                      onChange={(value) => {
+                        setExportTo(value);
                         setSelectedExportNoteIds([]);
                       }}
+                      ariaLabel="Choose export end date"
                     />
                   </label>
                   <fieldset className="export-format-group">
@@ -747,10 +748,10 @@ export default function ResidentNotesFeed({
                   </label>
                   <label>
                     Date
-                    <input
+                    <DatePicker
                       name="entryDate"
-                      type="date"
                       defaultValue={selectedNote.entry_date.slice(0, 10)}
+                      ariaLabel="Choose note date"
                     />
                   </label>
                   <label>

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import SearchableSelect from "@/app/components/searchable-select";
 import RichTextEditor from "@/app/components/rich-text-editor";
+import DatePicker from "@/app/components/date-picker";
 
 type Resident = { id: string; resident_number: string; full_name: string };
 
@@ -110,7 +111,11 @@ export default function CareLogWorkspace({
               </label>
               <label>
                 Date
-                <input name="entryDate" type="date" />
+                <DatePicker
+                  name="entryDate"
+                  required
+                  ariaLabel="Choose care log date"
+                />
               </label>
               <label>
                 Time

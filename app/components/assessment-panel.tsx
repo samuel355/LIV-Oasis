@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
 import ConfirmDialog from "@/app/components/confirm-dialog";
+import DatePicker from "@/app/components/date-picker";
 
 type Assessment = Record<string, string | null> & { id: string };
 
@@ -209,34 +210,34 @@ export default function AssessmentPanel({
                 </label>
                 <label>
                   Period start
-                  <input
+                  <DatePicker
                     name="periodStart"
-                    type="date"
                     required
                     defaultValue={
                       editing.period_start?.slice(0, 10) ??
                       new Date().toISOString().slice(0, 10)
                     }
+                    ariaLabel="Choose period start date"
                   />
                 </label>
                 <label>
                   Period end
-                  <input
+                  <DatePicker
                     name="periodEnd"
-                    type="date"
                     required
                     defaultValue={
                       editing.period_end?.slice(0, 10) ??
                       new Date().toISOString().slice(0, 10)
                     }
+                    ariaLabel="Choose period end date"
                   />
                 </label>
                 <label>
                   Next review date
-                  <input
+                  <DatePicker
                     name="nextReviewDate"
-                    type="date"
                     defaultValue={editing.next_review_date?.slice(0, 10) ?? ""}
+                    ariaLabel="Choose next review date"
                   />
                 </label>
                 <label className="full-span">

@@ -6,6 +6,7 @@ import ClientDate from "@/app/components/client-date";
 import SearchableSelect from "@/app/components/searchable-select";
 import TableActionMenu from "@/app/components/table-action-menu";
 import ConfirmDialog from "@/app/components/confirm-dialog";
+import DateTimePicker from "@/app/components/date-time-picker";
 
 type RecordType = Record<string, string | null>;
 const BEHAVIOUR_OPTIONS = [
@@ -251,11 +252,11 @@ export default function BehaviourWorkspace({
                     )}
                     <label>
                       Date
-                      <input
+                      <DateTimePicker
                         name="observedAt"
-                        type="datetime-local"
                         required
                         defaultValue={value("observed_at")?.slice(0, 16) ?? ""}
+                        ariaLabel="Choose observation date"
                       />
                     </label>
                     {canSelectStaff ? (
@@ -293,18 +294,18 @@ export default function BehaviourWorkspace({
                     </label>
                     <label>
                       Start
-                      <input
+                      <DateTimePicker
                         name="startedAt"
-                        type="datetime-local"
                         defaultValue={value("started_at")?.slice(0, 16) ?? ""}
+                        ariaLabel="Choose behaviour start date"
                       />
                     </label>
                     <label>
                       End
-                      <input
+                      <DateTimePicker
                         name="endedAt"
-                        type="datetime-local"
                         defaultValue={value("ended_at")?.slice(0, 16) ?? ""}
+                        ariaLabel="Choose behaviour end date"
                       />
                     </label>
                     <label>

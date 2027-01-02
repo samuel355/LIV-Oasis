@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import ClientDate from "@/app/components/client-date";
+import DatePicker from "@/app/components/date-picker";
 
 type Option = {
   id: string;
@@ -267,11 +268,11 @@ export default function StaffShiftWorkspace({
                   </label>
                   <label>
                     Date
-                    <input
+                    <DatePicker
                       name="shiftDate"
-                      type="date"
                       defaultValue={canadaDate()}
                       required
+                      ariaLabel="Choose shift date"
                     />
                   </label>
                   <label>

@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useState } from "react";
 import { attachmentAccept, isAllowedAttachment } from "@/lib/file-types";
+import DatePicker from "@/app/components/date-picker";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 type DocumentRecord = {
@@ -147,10 +148,11 @@ export default function FileUpload({
         </label>
         <label>
           Expiry date (optional)
-          <input
-            type="date"
+          <DatePicker
+            name="documentExpiry"
             value={expiresOn}
-            onChange={(event) => setExpiresOn(event.target.value)}
+            onChange={setExpiresOn}
+            ariaLabel="Choose document expiry date"
           />
         </label>
       </div>
