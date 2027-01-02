@@ -2710,6 +2710,62 @@ td strong {
     padding: 8px;
     font-size: 11px;
 }
+.resident-note-attachments .document-upload-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 0.75rem;
+}
+.resident-note-attachments .document-upload-meta label {
+    color: #58727a;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+.resident-note-attachments .document-upload-meta select {
+    min-height: 42px;
+    margin-top: 0.35rem;
+    border: 1px solid #cfe0e3;
+    border-radius: 10px;
+    padding: 0 0.75rem;
+    color: #284b52;
+    font: inherit;
+}
+.resident-note-attachments .date-picker-trigger {
+    min-height: 42px;
+    margin-top: 0.35rem;
+}
+.resident-note-attachments .file-drop {
+    min-height: 48px;
+    margin-top: 0.75rem;
+    border: 1px solid #cfe0e3;
+    border-radius: 10px;
+    background: #fff;
+    padding: 0.7rem 0.8rem;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background 0.15s ease;
+}
+.resident-note-attachments .file-drop:hover {
+    border-color: #168b94;
+    background: #fbfefe;
+    box-shadow: 0 0 0 3px rgba(22, 139, 148, 0.08);
+}
+.resident-note-attachments .file-drop strong {
+    color: #284b52;
+    font-size: 0.78rem;
+}
+.resident-note-attachments .file-drop small {
+    color: #789096;
+    font-size: 0.7rem;
+}
+.resident-note-attachments .file-icon {
+    width: 32px;
+    height: 32px;
+    background: #edf8f6;
+    color: #168b94;
+}
 .care-plan-list {
     display: grid;
     gap: 10px;
