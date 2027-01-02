@@ -342,8 +342,9 @@ export default function ResidentWorkspace({
     if (!response.ok) {
       setError(result.error ?? "Unable to save resident note");
     } else if (result.id) {
-      setCreatedNoteId(result.id);
-      router.refresh();
+      router.push(
+        `/resident-notes?createdNoteId=${encodeURIComponent(result.id)}`,
+      );
     } else {
       setError("Resident note was not created. Please try again.");
     }

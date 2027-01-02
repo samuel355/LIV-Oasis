@@ -2137,6 +2137,10 @@ td strong {
     box-shadow: 0 12px 28px rgba(23, 48, 68, 0.09);
     transform: translateY(-1px);
 }
+.note-post.created-note {
+    border-color: #57b9a1;
+    box-shadow: 0 12px 30px rgba(37, 131, 111, 0.16);
+}
 .note-post-avatar {
     display: grid;
     width: 40px;

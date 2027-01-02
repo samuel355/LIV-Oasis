@@ -31,12 +31,18 @@ export default function CareLogWorkspace({
       headers: { "content-type": "application/json" },
       body: JSON.stringify(values),
     });
-    const result = (await response.json()) as { error?: string };
+    const result = (await response.json()) as { error?: string; id?: string };
     if (!response.ok) setError(result.error ?? "Unable to save care log");
     else {
       form.reset();
       setFormKey((current) => current + 1);
-      router.refresh();
+      if (result.id) {
+        router.push(
+          `/resident-notes?createdNoteId=${encodeURIComponent(result.id)}`,
+        );
+      } else {
+        router.refresh();
+      }
     }
     setSaving(false);
   }

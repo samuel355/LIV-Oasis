@@ -7,6 +7,7 @@ import RichTextEditor from "@/app/components/rich-text-editor";
 import ConfirmDialog from "@/app/components/confirm-dialog";
 import FileUpload from "@/app/components/file-upload";
 import DatePicker from "@/app/components/date-picker";
+import ActionToast from "@/app/components/action-toast";
 
 type Note = {
   id: string;
@@ -86,10 +87,12 @@ function NoteContent({ note }: { note: string }) {
 export default function ResidentNotesFeed({
   notes,
   residents: profileResidents = [],
+  createdNoteId = "",
   canManageNotes = false,
 }: {
   notes: Note[];
   residents?: ResidentSummary[];
+  createdNoteId?: string;
   canManageNotes?: boolean;
 }) {
   const [residentFilter, setResidentFilter] = useState("all");
@@ -111,6 +114,11 @@ export default function ResidentNotesFeed({
   const [editingNoteId, setEditingNoteId] = useState("");
   const [actionError, setActionError] = useState("");
   const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState("");
+  const createdNote = notes.find((note) => note.id === createdNoteId);
+  const orderedNotes = useMemo(() => {
+    if (!createdNote) return notes;
+    return [createdNote, ...notes.filter((note) => note.id !== createdNote.id)];
+  }, [createdNote, notes]);
 
   const residents = useMemo(
     () => [...new Set(notes.map((note) => note.resident_name))].sort(),
@@ -122,7 +130,7 @@ export default function ResidentNotesFeed({
   );
   const filteredNotes = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return notes.filter((note) => {
+    return orderedNotes.filter((note) => {
       const searchable =
         `${note.note} ${note.resident_name} ${note.staff_name} ${note.shift} ${note.status}`.toLowerCase();
       return (
@@ -133,7 +141,14 @@ export default function ResidentNotesFeed({
         (!query || searchable.includes(query))
       );
     });
-  }, [notes, residentFilter, staffFilter, shiftFilter, statusFilter, search]);
+  }, [
+    orderedNotes,
+    residentFilter,
+    staffFilter,
+    shiftFilter,
+    statusFilter,
+    search,
+  ]);
   const selectedResident = profileResidents.find(
     (resident) => resident.id === selectedResidentId,
   );
@@ -262,6 +277,12 @@ export default function ResidentNotesFeed({
           </a>
         </header>
         <div className="page-body notes-page-body">
+          {createdNote && (
+            <ActionToast
+              message="Resident note added successfully."
+              tone="success"
+            />
+          )}
           <div className="heading-row no-print">
             <div>
               <span className="eyebrow">Staff feed</span>
@@ -343,7 +364,10 @@ export default function ResidentNotesFeed({
             </div>
             {filteredNotes.length ? (
               filteredNotes.map((note) => (
-                <article className="note-post" key={note.id}>
+                <article
+                  className={`note-post${note.id === createdNoteId ? " created-note" : ""}`}
+                  key={note.id}
+                >
                   <div className="note-post-avatar">
                     {note.staff_name
                       .split(/\s+/)
