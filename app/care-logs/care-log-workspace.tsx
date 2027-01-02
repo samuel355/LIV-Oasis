@@ -18,14 +18,14 @@ export default function CareLogWorkspace({
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setError("");
     setSaving(true);
-    const values = Object.fromEntries(
-      new FormData(event.currentTarget).entries(),
-    );
+    const values = Object.fromEntries(new FormData(form).entries());
     const response = await fetch("/api/care-logs", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -34,7 +34,8 @@ export default function CareLogWorkspace({
     const result = (await response.json()) as { error?: string };
     if (!response.ok) setError(result.error ?? "Unable to save care log");
     else {
-      event.currentTarget.reset();
+      form.reset();
+      setFormKey((current) => current + 1);
       router.refresh();
     }
     setSaving(false);
@@ -85,7 +86,7 @@ export default function CareLogWorkspace({
               <h2>New resident note</h2>
             </div>
           </div>
-          <form className="panel resident-form" onSubmit={submit}>
+          <form key={formKey} className="panel resident-form" onSubmit={submit}>
             <div className="form-grid">
               <label>
                 Resident
