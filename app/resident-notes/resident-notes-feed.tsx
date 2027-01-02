@@ -109,6 +109,8 @@ export default function ResidentNotesFeed({
     [],
   );
   const [exportError, setExportError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState("");
   const [selectedResidentId, setSelectedResidentId] = useState("");
   const [selectedNoteId, setSelectedNoteId] = useState("");
   const [editingNoteId, setEditingNoteId] = useState("");
@@ -209,9 +211,10 @@ export default function ResidentNotesFeed({
     setSelectedExportNoteIds(noteId ? [noteId] : []);
   }
 
-  function exportNotes(event: FormEvent<HTMLFormElement>) {
+  async function exportNotes(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setExportError("");
+    setExportNotice("");
     const values = new FormData(event.currentTarget);
     const residentId = String(values.get("residentId") || "");
     const from = exportFrom;
@@ -235,13 +238,44 @@ export default function ResidentNotesFeed({
     query.set("noteIds", noteIds.join(","));
     if (from) query.set("from", from);
     if (to) query.set("to", to);
-    window.location.assign(
-      `/api/exports/resident-notes/all?${query.toString()}`,
-    );
-    setExportOpen(false);
-    setExportNoteId("");
-    setExportResidentId("");
-    setSelectedExportNoteIds([]);
+    setExporting(true);
+    try {
+      const response = await fetch(
+        `/api/exports/resident-notes/all?${query.toString()}`,
+      );
+      if (!response.ok) {
+        const result = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(result?.error ?? "Unable to export resident notes");
+      }
+      const file = await response.blob();
+      const disposition = response.headers.get("content-disposition") ?? "";
+      const filename =
+        disposition.match(/filename="([^"]+)"/)?.[1] ??
+        `resident-notes.${format}`;
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setExportNotice("Resident notes exported successfully.");
+      setExportOpen(false);
+      setExportNoteId("");
+      setExportResidentId("");
+      setSelectedExportNoteIds([]);
+    } catch (error) {
+      setExportError(
+        error instanceof Error
+          ? error.message
+          : "Unable to export resident notes",
+      );
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -277,6 +311,9 @@ export default function ResidentNotesFeed({
           </a>
         </header>
         <div className="page-body notes-page-body">
+          {exportNotice && (
+            <ActionToast message={exportNotice} tone="success" />
+          )}
           {createdNote && (
             <ActionToast
               message="Resident note added successfully."
@@ -454,7 +491,7 @@ export default function ResidentNotesFeed({
             className="resident-modal-overlay no-print"
             role="presentation"
             onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
+              if (!exporting && event.target === event.currentTarget) {
                 setExportOpen(false);
                 setExportNoteId("");
                 setExportResidentId("");
@@ -483,6 +520,7 @@ export default function ResidentNotesFeed({
                   type="button"
                   className="icon-close"
                   aria-label="Close export dialog"
+                  disabled={exporting}
                   onClick={() => {
                     setExportOpen(false);
                     setExportNoteId("");
@@ -609,10 +647,16 @@ export default function ResidentNotesFeed({
                   </div>
                 )}
                 {exportError && <div className="form-error">{exportError}</div>}
+                {exporting && (
+                  <div className="export-progress" role="status" aria-live="polite">
+                    Preparing your export. This may take a moment…
+                  </div>
+                )}
                 <div className="form-actions">
                   <button
                     type="button"
                     className="subtle-button"
+                    disabled={exporting}
                     onClick={() => {
                       setExportOpen(false);
                       setExportNoteId("");
@@ -623,9 +667,12 @@ export default function ResidentNotesFeed({
                   </button>
                   <button
                     className="primary-button"
-                    disabled={!exportNoteId && !selectedExportNoteIds.length}
+                    disabled={
+                      exporting ||
+                      (!exportNoteId && !selectedExportNoteIds.length)
+                    }
                   >
-                    Export selected notes
+                    {exporting ? "Exporting…" : "Export selected notes"}
                   </button>
                 </div>
               </form>

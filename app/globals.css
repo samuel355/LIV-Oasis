@@ -5808,6 +5808,19 @@ textarea:focus-visible {
     font: 700 0.72rem Arial, sans-serif;
     cursor: pointer;
 }
+.export-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #cfe8e2;
+    border-radius: 9px;
+    background: #f1fbf8;
+    color: #267263;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
 .year-jump input,
 .year-jump select {
     width: 6.6rem;
