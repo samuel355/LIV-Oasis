@@ -213,6 +213,17 @@ export default function ResidentWorkspace({
       values.emergencyContactName,
       values.emergencyContactPhone,
     );
+    const today = new Date().toISOString().slice(0, 10);
+    if (String(values.dateOfBirth ?? "") > today) {
+      setError("Date of birth cannot be in the future");
+      setSaving(false);
+      return;
+    }
+    if (String(values.admissionDate ?? "") > today) {
+      setError("Admission date cannot be in the future");
+      setSaving(false);
+      return;
+    }
     const response = await fetch("/api/residents", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -233,8 +244,14 @@ export default function ResidentWorkspace({
     setSaving(true);
     const form = new FormData(event.currentTarget);
     const values = Object.fromEntries(form.entries());
-    if (String(values.dateOfBirth ?? "") > new Date().toISOString().slice(0, 10)) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (String(values.dateOfBirth ?? "") > today) {
       setError("Date of birth cannot be in the future");
+      setSaving(false);
+      return;
+    }
+    if (String(values.admissionDate ?? "") > today) {
+      setError("Admission date cannot be in the future");
       setSaving(false);
       return;
     }
@@ -439,6 +456,7 @@ export default function ResidentWorkspace({
                       Date of birth
                       <DatePicker
                         name="dateOfBirth"
+                        max={new Date().toISOString().slice(0, 10)}
                         ariaLabel="Choose date of birth"
                       />
                     </label>
@@ -447,6 +465,7 @@ export default function ResidentWorkspace({
                       Admission date
                       <DatePicker
                         name="admissionDate"
+                        max={new Date().toISOString().slice(0, 10)}
                         ariaLabel="Choose admission date"
                       />
                     </label>
@@ -1012,6 +1031,7 @@ export default function ResidentWorkspace({
                           Date of birth
                           <DatePicker
                             name="dateOfBirth"
+                            max={new Date().toISOString().slice(0, 10)}
                             defaultValue={
                               selectedResident.date_of_birth?.slice(0, 10) ?? ""
                             }
@@ -1026,6 +1046,7 @@ export default function ResidentWorkspace({
                           Admission date
                           <DatePicker
                             name="admissionDate"
+                            max={new Date().toISOString().slice(0, 10)}
                             defaultValue={
                               selectedResident.admission_date?.slice(0, 10) ??
                               ""

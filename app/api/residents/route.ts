@@ -52,10 +52,10 @@ function isValidDateOnly(value: string) {
   );
 }
 
-function validateDateOfBirth(value?: string) {
+function validateResidentDate(value: string | undefined, label: string) {
   if (!value) return null;
-  if (!isValidDateOnly(value)) return "Date of birth must be a valid date";
-  if (value > todayInToronto()) return "Date of birth cannot be in the future";
+  if (!isValidDateOnly(value)) return `${label} must be a valid date`;
+  if (value > todayInToronto()) return `${label} cannot be in the future`;
   return null;
 }
 
@@ -139,9 +139,11 @@ export async function PATCH(request: Request) {
       { error: "Phone number must contain 10 to 15 digits and no letters" },
       { status: 400 },
     );
-  const dateOfBirthError = validateDateOfBirth(body.dateOfBirth);
-  if (dateOfBirthError)
-    return NextResponse.json({ error: dateOfBirthError }, { status: 400 });
+  const dateError =
+    validateResidentDate(body.dateOfBirth, "Date of birth") ??
+    validateResidentDate(body.admissionDate, "Admission date");
+  if (dateError)
+    return NextResponse.json({ error: dateError }, { status: 400 });
   try {
     const result = await getPool().query(
       `UPDATE residents SET resident_number = $1, full_name = $2, date_of_birth = NULLIF($3, '')::date,
@@ -335,9 +337,11 @@ export async function POST(request: Request) {
       { error: "Phone number must contain 10 to 15 digits and no letters" },
       { status: 400 },
     );
-  const dateOfBirthError = validateDateOfBirth(body.dateOfBirth);
-  if (dateOfBirthError)
-    return NextResponse.json({ error: dateOfBirthError }, { status: 400 });
+  const dateError =
+    validateResidentDate(body.dateOfBirth, "Date of birth") ??
+    validateResidentDate(body.admissionDate, "Admission date");
+  if (dateError)
+    return NextResponse.json({ error: dateError }, { status: 400 });
 
   try {
     const numberResult = await getPool().query<{ next_number: number }>(
